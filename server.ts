@@ -802,24 +802,20 @@ Rules for Prompt Engineering:
       // Add current message
       contents.push({ role: 'user', parts: parts });
 
-      // Map UI model IDs to official Gemini model endpoints with automatic failover cascade
-      // Valid Gemini models: gemini-3.8-flash (default), gemini-3.1-flash-lite (lite), gemini-3.1-pro-preview (pro)
-      const ALL_CASCADE_MODELS = [
+      // Free-tier-only Gemini routing. Paid/pro and third-party provider models are excluded.
+      const FREE_TIER_MODELS = [
         'gemini-3.8-flash',
-        'gemini-3.1-flash-lite',
-        'gemini-3.1-pro-preview'
+        'gemini-3.5-flash-lite'
       ];
 
-      const requestedModel = req.body.model || 'gemini-3.8-flash';
-      let modelCandidates: string[] = [
+      const requestedModel = FREE_TIER_MODELS.includes(req.body.model)
+        ? req.body.model
+        : 'gemini-3.8-flash';
+      // Try the selected free-tier model first, then the other free-tier model as fallback.
+      const modelCandidates: string[] = [
         requestedModel,
-        'gemini-3.8-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-3.1-flash-lite',
-        'gemini-3.1-pro-preview'
+        ...FREE_TIER_MODELS.filter(model => model !== requestedModel)
       ];
-      // Deduplicate model candidates
-      modelCandidates = Array.from(new Set(modelCandidates));
 
       const systemInstruction = req.body.systemInstruction || undefined;
       const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
