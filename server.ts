@@ -27,6 +27,52 @@ async function startServer() {
   });
   app.get('/_health', (_req, res) => res.status(200).send('OK'));
   app.get('/healthz', (_req, res) => res.status(200).send('OK'));
+
+  // Embedded My App Builder: same MI Assistant Google session, Builder APIs proxied server-side.
+  app.get(['/builder', '/builder/index.html'], (_req, res) => {
+    const base = process.env.NODE_ENV === 'production' ? 'dist' : 'public';
+    res.sendFile(path.join(process.cwd(), base, 'builder', 'index.html'));
+  });
+
+  app.use('/api/builder', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const baseUrl = (process.env.MY_APP_BUILDER_API_URL || 'https://my-app-builder-82nd.onrender.com').replace(/\\/+$/, '');
+      const incoming = req.originalUrl.replace(/^\\/api\\/builder(?=\\/|\\?)/, '') || '/';
+      const mappings: Array<[RegExp, string]> = [
+        [/^\\/upload-image(?=\\?|$)/, '/api/upload-image'],
+        [/^\\/releases(?=\\?|$)/, '/api/releases'],
+        [/^\\/build-status(?=\\/|\\?|$)/, '/api/build-status'],
+        [/^\\/apps(?=\\/|\\?|$)/, '/api/apps'],
+        [/^\\/build(?=\\?|$)/, '/api/build'],
+        [/^\\/delete-app(?=\\/|\\?|$)/, '/delete-app']
+      ];
+      let upstreamPath = incoming;
+      for (const [pattern, replacement] of mappings) {
+        if (pattern.test(incoming)) {
+          upstreamPath = incoming.replace(pattern, replacement);
+          break;
+        }
+      }
+      const authorization = req.get('authorization');
+      if (!authorization) return res.status(401).json({ success: false, error: 'MI Assistant Google sign-in required.' });
+      const headers: Record<string, string> = { Authorization: authorization, Accept: 'application/json' };
+      const contentType = req.get('content-type');
+      if (contentType) headers['Content-Type'] = contentType;
+      const method = req.method.toUpperCase();
+      const body = method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify(req.body ?? {});
+      const upstream = await fetch(baseUrl + upstreamPath, { method, headers, body, redirect: 'manual' });
+      const responseType = upstream.headers.get('content-type');
+      if (responseType) res.setHeader('Content-Type', responseType);
+      res.setHeader('Cache-Control', 'no-store, private');
+      res.status(upstream.status);
+      const payload = await upstream.arrayBuffer();
+      res.send(Buffer.from(payload));
+    } catch (error) {
+      console.error('Embedded Builder proxy failed:', error);
+      res.status(502).json({ success: false, error: 'My App Builder service abhi connect nahi ho saka. Thodi der baad try karein.' });
+    }
+  });
+
   app.get('/google4c7c29694a2e951b.html', (_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send('google-site-verification: google4c7c29694a2e951b.html');
