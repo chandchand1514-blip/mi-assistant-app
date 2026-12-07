@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://mi-assistant-app.onrender.com/api/$1"
+    },
+    {
+      "source": "/_health",
+      "destination": "https://mi-assistant-app.onrender.com/_health"
+    }
+  ]
+}
