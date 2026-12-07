@@ -29,7 +29,8 @@ import {
   Radio,
   SlidersHorizontal,
   Info,
-  LogOut
+  LogOut,
+  Github
 } from 'lucide-react';
 import { logoutUser } from '../firebase';
 
@@ -110,7 +111,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
   onOpenProfileModal,
   onOpenIntegrationsModal
 }) => {
-  const [activeTab, setActiveTab] = useState<'models' | 'voice' | 'language' | 'features' | 'account' | 'system'>('models');
+  const [activeTab, setActiveTab] = useState<'models' | 'voice' | 'language' | 'features' | 'account' | 'github' | 'system'>('models');
   const [searchQuery, setSearchQuery] = useState('');
   const [voiceEngineTab, setVoiceEngineTab] = useState<'all' | 'Female' | 'Male'>('all');
   const mainContentRef = useRef<HTMLElement>(null);
@@ -130,7 +131,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
   };
 
   const navTabs: Array<{
-    id: 'models' | 'voice' | 'language' | 'features' | 'account' | 'system';
+    id: 'models' | 'voice' | 'language' | 'features' | 'account' | 'github' | 'system';
     label: string;
     icon: any;
     badge?: string;
@@ -139,7 +140,8 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
     { id: 'voice', label: 'M.i Assistant Studio Voices', icon: Volume2, badge: '24kHz' },
     { id: 'language', label: 'Language & Locale', icon: Globe },
     { id: 'features', label: 'Workspace Features', icon: Sliders },
-    { id: 'account', label: 'Account & Security', icon: ShieldCheck, badge: firebaseUser ? 'Synced' : 'Guest' }
+    { id: 'account', label: 'Account & Security', icon: ShieldCheck, badge: firebaseUser ? 'Synced' : 'Guest' },
+    { id: 'github', label: 'GitHub Integration', icon: Github, badge: 'Setup' }
   ];
 
   const languagesList = [
@@ -802,6 +804,80 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                       <div className={`w-4 h-4 rounded-full bg-white shadow-md transition-transform ${
                         useChromeCustomTabsForAuth ? 'translate-x-5' : 'translate-x-0'
                       }`} />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* TAB: GitHub Integration */}
+              {activeTab === 'github' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-6"
+                >
+                  <div className="pb-3 border-b border-white/10">
+                    <h2 className="text-lg font-black text-white flex items-center gap-2">
+                      <Github className="w-5 h-5 text-white" />
+                      <span>GitHub Integration</span>
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Connect your GitHub account to publish and update projects created in M.i Assistant.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#101522] via-[#0c111d] to-[#0a0d14] p-5 sm:p-6 space-y-5 shadow-xl shadow-black/20">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
+                        <Github className="w-6 h-6 text-white" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-extrabold text-white">GitHub Account</h3>
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                            NOT CONNECTED
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                          Your account connection will let you create repositories, choose a destination, and securely push app source code.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-2">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                        Secure OAuth connection
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        No personal access token needs to be pasted into this screen. GitHub authorization will be handled securely by the M.i Assistant server after OAuth setup is completed.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                      <div className="text-[10px] text-slate-500">
+                        Connection setup is not active yet.
+                      </div>
+                      <button
+                        type="button"
+                        disabled
+                        title="GitHub OAuth setup is required before connecting"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 text-slate-400 border border-white/10 text-xs font-bold cursor-not-allowed"
+                      >
+                        <Github className="w-4 h-4" />
+                        Connect GitHub
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-white/10 bg-[#0b0d16] p-4">
+                      <div className="text-xs font-bold text-white">Repository management</div>
+                      <p className="text-[11px] text-slate-400 mt-1">Create a new repository or select one of your existing repositories.</p>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-[#0b0d16] p-4">
+                      <div className="text-xs font-bold text-white">Publish & update code</div>
+                      <p className="text-[11px] text-slate-400 mt-1">Push generated project files and publish future code updates to the same repository.</p>
                     </div>
                   </div>
                 </motion.div>
