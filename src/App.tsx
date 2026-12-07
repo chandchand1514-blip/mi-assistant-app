@@ -10480,7 +10480,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           setAuthLoading(true);
                           setAuthError(null);
                           try {
-                            const res = await loginWithGoogle();
+                            const res = await loginWithGoogleRedirect();
                             if (res?.user) {
                               setFirebaseUser(res.user);
                               const name = res.user.displayName || res.user.email?.split('@')[0] || 'Google User';
@@ -10491,7 +10491,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             }
                           } catch (err: any) {
                             console.error("Google login error:", err);
-                            setAuthError("Google Sign-In popup nahi khula ya block ho gaya. Kripya 'Sign In' ya 'Sign Up' tab ka use karein.");
+                            setAuthError("Google account chooser nahi khul saka. Browser mein pop-ups/redirects allow karke dobara try karein.");
                           } finally {
                             setAuthLoading(false);
                           }
