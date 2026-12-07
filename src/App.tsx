@@ -22,7 +22,6 @@ import { UserAvatar } from './components/UserAvatar';
 import { FullPageSettingsModal } from './components/FullPageSettingsModal';
 import { AgentToolModal, AgentToolStepData } from './components/AgentToolModal';
 import { ApkStandalonePage } from './components/ApkStandalonePage';
-import { SourceExportModal } from './components/SourceExportModal';
 
 type Message = {
   id: string;
@@ -357,7 +356,6 @@ export default function App() {
   const [messageToSendToGoogleChat, setMessageToSendToGoogleChat] = useState('');
   const [showAppBuilderPage, setShowAppBuilderPage] = useState(false);
   const [appBuilderInitialTab, setAppBuilderInitialTab] = useState<'builder' | 'my-apps' | 'bin' | 'integrations'>('builder');
-  const [showSourceExportModal, setShowSourceExportModal] = useState(false);
 
   // Premium Custom Alert Modal State (replaces ugly browser alert popups)
   const [premiumAlert, setPremiumAlert] = useState<{
@@ -5717,30 +5715,6 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowSourceExportModal(true);
-                  }}
-                  className="flex-1 px-2.5 py-2 rounded-xl bg-gradient-to-r from-emerald-950/90 to-slate-900 hover:from-emerald-900/90 hover:to-slate-800 border border-emerald-500/40 hover:border-emerald-400 text-emerald-200 flex items-center justify-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer active:scale-95"
-                  title="Inspect & Download MI-Assistant-Full-Source-Code.zip"
-                >
-                  <Download className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span className="truncate">Export Source ZIP</span>
-                </button>
-                <a
-                  href="/MI-Assistant-Full-Source-Code.zip"
-                  download="MI-Assistant-Full-Source-Code.zip"
-                  onClick={(e) => e.stopPropagation()}
-                  className="px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 no-underline shrink-0"
-                  title="Direct Download MI-Assistant-Full-Source-Code.zip"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>ZIP</span>
-                </a>
-              </div>
             </div>
 
             {/* Footer / Profile Setup */}
@@ -11741,13 +11715,6 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
           userEmail={currentUserEmail}
         />
       )}
-
-      {/* Full Source Code ZIP Export Modal */}
-      <SourceExportModal
-        isOpen={showSourceExportModal}
-        onClose={() => setShowSourceExportModal(false)}
-        onShowToast={(msg) => triggerQeToast(msg)}
-      />
 
       {/* Fullscreen In-App Image Lightbox Modal */}
       <AnimatePresence>
