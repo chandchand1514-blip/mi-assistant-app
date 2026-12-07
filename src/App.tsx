@@ -113,65 +113,16 @@ const AVAILABLE_MODELS = [
   {
     id: 'gemini-3.8-flash',
     name: 'M.i 3.8 Flash',
-    tag: 'DEFAULT / LATEST',
-    description: "Google's latest flagship high-speed model with instant auto-fallback chain.",
+    tag: 'FREE TIER',
+    description: 'Google Gemini fast model. Free-tier access is subject to Google usage limits.',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-  },
-  {
-    id: 'gemini-3.7-flash',
-    name: 'M.i 3.7 Flash',
-    tag: 'HYBRID SPEED',
-    description: 'Next-gen low latency reasoning and instant code generation.',
-    badgeColor: 'bg-blue-500/20 text-blue-300 border border-blue-500/40 shadow-sm'
-  },
-  {
-    id: 'gemini-3.5-flash',
-    name: 'M.i 3.5 Flash',
-    tag: 'HIGH CAPACITY',
-    description: 'Proven high stability, deep intelligence and continuous reliable quota.',
-    badgeColor: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 shadow-sm'
-  },
-  {
-    id: 'deepseek-r1',
-    name: 'DeepSeek-R1',
-    tag: 'REASONING',
-    description: 'Specialized deep-reasoning and logic-heavy model.',
-    badgeColor: 'bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-sm'
   },
   {
     id: 'gemini-3.5-flash-lite',
     name: 'M.i 3.5 Lite',
-    tag: 'ULTRA FAST',
-    description: 'Lightweight ultra-fast code generation and rapid reply engine.',
+    tag: 'FREE TIER',
+    description: 'Lightweight Gemini model for quick replies. Free-tier access is subject to Google usage limits.',
     badgeColor: 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
-  },
-  {
-    id: 'gemini-3.6-flash',
-    name: 'M.i 3.6 Flash',
-    tag: 'TURBO',
-    description: 'High throughput turbo engine for rapid multi-turn chat assistance.',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-  },
-  {
-    id: 'gemini-3.1-flash-lite',
-    name: 'M.i 3.1 Lite',
-    tag: 'FAST',
-    description: 'Fast response and dependable coding engine backup.',
-    badgeColor: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-  },
-  {
-    id: 'gemini-3.1-pro-preview',
-    name: 'M.i 3.1 Pro',
-    tag: 'POWERFUL',
-    description: 'Maximum reasoning power & complex full-stack app coding.',
-    badgeColor: 'bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-sm'
-  },
-  {
-    id: 'claude-3-5-sonnet',
-    name: 'Claude 3.5 Sonnet',
-    tag: 'SMART',
-    description: 'Anthropic AI style persona for coding, reasoning & natural responses.',
-    badgeColor: 'bg-orange-500/20 text-orange-300 border border-orange-500/40 shadow-sm'
   }
 ];
 
@@ -5851,7 +5802,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   {AVAILABLE_MODELS.find(m => m.id === selectedModel)?.name || 'M.i 3.8 Flash'}
                 </span>
                 <span className="sm:hidden">
-                  {selectedModel === 'claude-3-5-sonnet' ? 'Claude' : (AVAILABLE_MODELS.find(m => m.id === selectedModel)?.name.replace('M.i ', '') || '3.8')}
+                  {AVAILABLE_MODELS.find(m => m.id === selectedModel)?.name.replace('M.i ', '') || '3.8'}
                 </span>
               </button>
 
@@ -5874,7 +5825,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           <Sparkles className="w-2.5 h-2.5 text-purple-400" />
                           <span>AI Engine</span>
                         </span>
-                        <span className="text-[8px] font-bold text-slate-400">{AVAILABLE_MODELS.length} Active</span>
+                        <span className="text-[8px] font-bold text-slate-400">{AVAILABLE_MODELS.length} Free models</span>
                       </div>
                       <div className="max-h-44 overflow-y-auto space-y-0.5 custom-scrollbar pr-0.5">
                         {AVAILABLE_MODELS.map((m, mIdx) => (
