@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071a33"><meta name="google" content="notranslate"><title>My App Builder</title>
+<style>
+:root{--bg:#061426;--panel:#0d223b;--panel2:#102b49;--line:#24415f;--text:#edf5ff;--muted:#9bb0c8;--green:#20c997;--blue:#4d9fff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#12365a 0,#061426 55%);color:var(--text);font:15px system-ui,Arial,sans-serif;padding:18px}
+.wrap{max-width:900px;margin:auto}.hero{padding:22px 18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#102d4c,#0a1d33);margin-bottom:16px}
+.hero-top{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px}.language-control{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 11px;border:1px solid #31516f;border-radius:12px;background:#071a2e;color:#8ff4d5;max-width:100%;width:100%}.language-label{display:block!important;font-size:12px!important;margin:0!important;white-space:nowrap;color:#b9d9e8!important}.language-control select{width:auto;min-width:125px;max-width:180px;min-height:36px;padding:5px 24px 5px 8px;border:0;background:transparent;font-size:13px}.language-control .custom-select{min-width:135px}.language-control .custom-select-trigger{min-height:36px;padding:7px 28px 7px 9px;border:0;background:transparent;font-size:13px;white-space:normal;max-width:100%}.language-control .custom-select-trigger:after{right:9px;width:6px;height:6px}#google_translate_element{display:none!important}.goog-te-banner-frame,.skiptranslate{display:none!important}body{top:0!important}.hero h1{margin:0 0 7px;font-size:26px}.hero p{color:var(--muted);margin:0;line-height:1.5}.tag{display:inline-block;color:#8ff4d5;background:#103e3a;border:1px solid #1c6a5d;border-radius:30px;padding:5px 10px;font-size:12px;margin-bottom:10px}
+.panel{background:rgba(13,34,59,.96);border:1px solid var(--line);border-radius:17px;padding:17px;margin:14px 0}.panel h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-weight:650;margin:8px 0 6px;font-size:13px;color:#d8e8f8}input,select{width:100%;padding:12px;border:1px solid #31516f;border-radius:10px;background:#071a2e;color:white;font:inherit;min-height:44px}input[type=color]{padding:4px;height:45px}
+.color-editor{display:grid;grid-template-columns:48px minmax(0,1fr);gap:9px;align-items:center;padding:9px;border:1px solid #31516f;border-radius:13px;background:linear-gradient(145deg,#102b46,#091d32)}
+.color-chip{width:44px;height:44px;border:2px solid #ffffff55;border-radius:11px;box-shadow:inset 0 0 0 1px #0005;cursor:pointer;position:relative}
+.color-chip:after{content:"";position:absolute;inset:-5px;border:1px solid #ffffff20;border-radius:15px;pointer-events:none}
+.field-inline-system{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#263447)}.field-inline-system label{font-size:13px;font-weight:600;margin:0}.field-inline-system select{min-width:145px;max-width:100%;}.field-inline-system input[type="color"]{width:38px;height:34px;padding:2px;border:1px solid var(--border,#263447);border-radius:8px;background:transparent;cursor:pointer}@media(max-width:520px){.field-inline-system{grid-template-columns:1fr auto}.field-inline-system label{grid-column:1/-1}.field-inline-system select{width:100%}}.color-editor-main{min-width:0;display:grid;gap:7px}
+.color-editor-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.color-editor-top strong{font-size:12px;color:#dcecff;font-weight:650}
+.color-hex{width:100%;min-height:36px;padding:7px 10px;border:1px solid #31516f;border-radius:9px;background:#06172a;color:#eaf4ff;font:600 13px ui-monospace,monospace;letter-spacing:.04em}
+.color-hex:focus{outline:none;border-color:#20c997;box-shadow:0 0 0 3px #20c99722}
+.color-swatches{display:flex;gap:7px;flex-wrap:wrap}
+.color-swatch{width:20px;height:20px;border:1px solid #ffffff55;border-radius:7px;padding:0;cursor:pointer;box-shadow:0 1px 4px #0005}
+.color-swatch:focus-visible{outline:2px solid #8ff4d5;outline-offset:2px}
+.color-native-source{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+@media(max-width:600px){.color-editor{padding:8px;grid-template-columns:42px minmax(0,1fr)}.color-chip{width:39px;height:39px}.color-swatches{gap:6px}.color-swatch{width:18px;height:18px}}select.native-select-source{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+.custom-select{position:relative;width:100%}
+.custom-select-trigger{width:100%;min-height:48px;padding:12px 42px 12px 14px;text-align:left;border:1px solid #31516f;border-radius:12px;background:linear-gradient(180deg,#102b46,#091d32);color:#edf5ff;font:inherit;position:relative;box-shadow:inset 0 1px 0 #ffffff08;transition:border-color .18s,box-shadow .18s}
+.custom-select-trigger:after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid #8ff4d5;border-bottom:2px solid #8ff4d5;transform:translateY(-70%) rotate(45deg)}
+.custom-select.open .custom-select-trigger,.custom-select-trigger:focus-visible{outline:none;border-color:#20c997;box-shadow:0 0 0 3px #20c99725}
+.custom-select-menu{display:none;position:absolute;z-index:1000;left:0;right:0;top:calc(100% + 8px);padding:6px;border:1px solid #31516f;border-radius:15px;background:linear-gradient(155deg,#112b46,#071a2e);box-shadow:0 18px 48px #0009;max-height:260px;overflow:auto}
+.custom-select.open .custom-select-menu{display:grid;gap:4px}
+.custom-select-option{width:100%;border:1px solid transparent;border-radius:10px;background:transparent;color:#dcecff;text-align:left;padding:12px;font:inherit;min-height:44px}
+.custom-select-option:hover,.custom-select-option:focus-visible{outline:none;background:#143b54;border-color:#286b68}
+.custom-select-option[aria-selected=true]{background:linear-gradient(90deg,#10483e,#123b4c);border-color:#247c69;color:#9ff4d9}
+.custom-select-option[aria-selected=true]:before{content:"✓";color:#65e6bb;font-weight:800;margin-right:9px}
+.field .custom-select{margin:0}
+.field .custom-select-trigger{margin:0}
+@media(max-width:600px){.custom-select-menu{max-height:220px}}input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--green)}input[type=file]{padding:8px}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:5px}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.check{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0a1d32}.check label{margin:0;font-weight:500}.btn{width:100%;border:0;border-radius:12px;padding:15px;background:linear-gradient(90deg,#16a879,#20c997);color:#03251e;font-size:16px;font-weight:800;margin-top:15px}.btn:disabled{opacity:.65}.secondary{background:#153654;color:#eaf4ff;border:1px solid #31516f}.status{padding:12px;border-radius:10px;background:#091b2e;color:#b8d1e9;margin-top:12px;white-space:pre-wrap}.progress-track{height:9px;background:#18334e;border-radius:20px;overflow:hidden;margin:10px 0}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#16a879,#20c997);transition:width .35s}.build-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.build-steps{display:grid;gap:7px;margin-top:10px}.build-step{display:flex;gap:8px;align-items:flex-start;font-size:13px}.build-step.done{color:#8ff4d5}.build-step.failed{color:#ff9b9b}.download-link{display:inline-block;margin:8px 8px 0 0;padding:11px 14px;border-radius:10px;background:#16a879;color:#03251e;font-weight:800;text-decoration:none}.actions-link{color:#8fc6ff}.app{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#0a1d32}.app small{display:block;color:var(--muted);margin-top:4px}.app a{color:#8fc6ff}.delete-btn{border:1px solid #a94355;background:#4a1d2a;color:#ffd9df;border-radius:7px;padding:5px 8px;font:inherit;font-size:11px;font-weight:700;margin-left:8px;line-height:1.2}.delete-btn:disabled{opacity:.55}.modal-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(2,9,18,.78);backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:20px}.modal-backdrop.show{display:flex}.premium-modal{width:min(100%,390px);background:linear-gradient(155deg,#112b46,#091a2d);border:1px solid #31516f;border-radius:20px;padding:22px;box-shadow:0 24px 80px #0009}.modal-icon{width:42px;height:42px;border-radius:13px;background:#482432;color:#ffb7c3;display:grid;place-items:center;font-size:20px;margin-bottom:14px}.premium-modal h3{margin:0 0 8px;font-size:19px}.premium-modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}.modal-actions{display:flex;gap:10px;margin-top:22px}.modal-actions button{flex:1;border-radius:10px;padding:11px 12px;font:inherit;font-weight:700;border:1px solid #31516f;background:#102b49;color:#eaf4ff}.modal-actions .danger{border-color:#a94355;background:linear-gradient(90deg,#a93650,#c34a60);color:#fff}.modal-actions button:disabled{opacity:.6}.preview{max-width:78px;max-height:78px;object-fit:contain;margin-top:8px;border-radius:12px;display:none;background:#fff}.section-note{color:#8ff4d5;font-size:12px;margin:-5px 0 12px}.foot{color:var(--muted);font-size:12px;text-align:center;padding:18px}
+@media(max-width:600px){.hero-top{justify-content:flex-start;align-items:stretch}.language-control{width:100%;max-width:100%;gap:8px;padding:9px 10px}.language-label{display:block!important}.language-control .custom-select{min-width:0;flex:1}.language-control .custom-select-trigger{font-size:13px}body{padding:10px}.grid,.checks{grid-template-columns:1fr}.hero h1{font-size:22px}.panel{padding:14px}.app{align-items:flex-start;flex-direction:column}}
+[hidden]{display:none!important}
+.page-nav{display:flex;gap:9px;margin:0 0 14px}.page-nav-btn{flex:1;min-height:43px;border:1px solid #31516f;border-radius:11px;background:#0a1d32;color:#dcecff;font:700 13px system-ui;padding:10px}.page-nav-btn.active{border-color:#20c997;background:#10483e;color:#9ff4d9}.app-open-btn{width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}.app-open-btn:focus-visible{outline:2px solid #20c997;outline-offset:4px;border-radius:9px}.app-open-btn .app-title{display:block}.details-image{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-top:10px;color:var(--muted);font-size:13px}.details-image img{max-width:100%;max-height:240px;object-fit:contain;border-radius:9px;background:#fff;justify-self:start}.app-open-btn small{display:block}@media(max-width:600px){.page-nav{gap:7px}.page-nav-btn{font-size:12px}}
+.wizard-top{padding:15px 16px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#102b46,#091d32)}
+.wizard-progress-label{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;color:#dcecff}.wizard-progress-label strong{color:#8ff4d5;white-space:nowrap}.wizard-progress-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.wizard-progress-track{height:7px;background:#1b3854;border-radius:20px;overflow:hidden;margin:12px 0 10px}.wizard-progress-fill{height:100%;width:16.666%;background:linear-gradient(90deg,#16a879,#20c997);border-radius:20px;transition:width .25s}.wizard-dots{display:none!important;gap:6px}.wizard-dot{height:5px;flex:1;border-radius:9px;background:#29445f}.wizard-dot.active,.wizard-dot.done{background:#20c997}
+.wizard-nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:18px}.wizard-nav .btn{width:auto;flex:1;margin:0;min-height:48px}.wizard-nav .btn.secondary{max-width:34%}
+.behaviour-inline{margin-top:18px;padding:14px;border:1px solid #31516f;border-radius:13px;background:#0a1d32}.behaviour-inline h3,.apps-library h3{font-size:15px;margin:0 0 12px;color:#dcecff}
+.review-card{display:grid;gap:8px;padding:13px;border:1px solid #31516f;border-radius:13px;background:#091d32;margin:12px 0}.review-row{display:flex;justify-content:space-between;gap:12px;font-size:13px}.review-row span{color:var(--muted)}.review-row strong{text-align:right;overflow-wrap:anywhere}.apps-library{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.language-control .custom-select-menu{max-height:min(60vh,340px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}.language-control .custom-select-option{white-space:normal;overflow-wrap:anywhere}.language-control .custom-select{min-width:105px}.language-control .custom-select-trigger{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.upload-card{display:flex;align-items:center;gap:11px;min-height:76px;padding:12px;border:1px dashed #3d7185;border-radius:14px;background:linear-gradient(145deg,#102e49,#0a2036);cursor:pointer;transition:border-color .18s,background .18s,transform .18s}.upload-card:hover{border-color:#20c997;background:linear-gradient(145deg,#123d4e,#0b2940);transform:translateY(-1px)}
+.upload-symbol{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#12483f;color:#9ff4d9;font-size:24px}.upload-copy{display:grid;gap:4px;min-width:0;flex:1}.upload-copy strong{font-size:13px;color:#edf5ff}.upload-copy small{font-size:11px;color:var(--muted)}.upload-action{padding:8px 10px;border:1px solid #286b68;border-radius:9px;background:#10483e;color:#9ff4d9;font-size:11px;font-weight:800;white-space:nowrap}.field-label{margin-bottom:8px}.file-input-hidden{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+@media(max-width:600px){.wizard-progress-label{align-items:flex-start;flex-direction:column;gap:4px}.wizard-progress-label span{text-align:left}.wizard-nav{gap:8px}.wizard-nav .btn{font-size:14px;padding:13px 10px}.upload-card{gap:8px;padding:10px}.upload-symbol{width:38px;height:38px;flex-basis:38px}.upload-action{padding:7px 8px}}
+
+/* Mobile layout: vertical scrolling only */
+html,body{width:100%;max-width:100%;min-height:100%;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-x:none;touch-action:pan-y}
+body{overscroll-behavior-y:contain}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+.wrap,.hero,.panel,.wizard-step,.grid,.field,.checks,.app,.review-row{max-width:100%;min-width:0}
+.grid,.checks{width:100%}
+input,select,textarea,button{max-width:100%}
+img,video,canvas,iframe{max-width:100%;height:auto}
+pre,code,.build-meta,.review-row strong{overflow-wrap:anywhere;word-break:break-word}
+.language-control{min-width:0;max-width:100%}
+.language-control select,.language-control .custom-select{max-width:100%}
+.language-control .custom-select-menu{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y}
+@media(max-width:640px){body{padding:10px}.wrap{width:100%;max-width:100%}.hero,.panel{width:100%;margin-left:0;margin-right:0}.grid,.checks{grid-template-columns:minmax(0,1fr)}}
+
+/* Render + Android browser: keep the document itself as the scroll surface */
+html{height:auto!important;min-height:100%;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-gutter:auto}
+body{position:static!important;height:auto!important;min-height:100vh!important;overflow-x:hidden!important;overflow-y:visible!important;overscroll-behavior-y:auto!important;touch-action:auto!important}
+body>.wrap{min-height:100vh}
+@media(max-width:900px){html,body{max-height:none!important}body{display:block!important;-webkit-overflow-scrolling:touch}}
+
+/* App identity header, APK library cards, and reliable Render mobile scrolling */
+.wizard-app-identity{display:flex;align-items:center;gap:11px;min-width:0;margin-bottom:12px}
+.wizard-app-logo-wrap,.app-logo-wrap{width:48px;height:48px;flex:0 0 48px;border-radius:13px;overflow:hidden;background:#173653;border:1px solid #31516f;display:grid;place-items:center}
+#wizardAppLogo,.app-logo{width:100%;height:100%;object-fit:cover}
+#wizardAppLogoFallback,.app-logo-fallback{font-size:23px;display:grid;place-items:center;width:100%;height:100%}
+.wizard-app-copy{display:grid;gap:3px;min-width:0}.wizard-app-copy strong{font-size:15px;overflow-wrap:anywhere}.wizard-app-copy small{font-size:11px;color:var(--muted)}.top-apps-list{display:grid;gap:7px;margin:8px 0 12px}.top-apps-list .app{margin:0;padding:9px 10px;background:#091d32}.top-apps-list .app-actions{width:auto;padding-left:0}.top-apps-list .app .app-logo-wrap{width:40px;height:40px;flex-basis:40px}.edit-btn{border:1px solid #286b68;background:#10483e;color:#9ff4d9;border-radius:7px;padding:6px 9px;font:inherit;font-size:11px;font-weight:700;line-height:1.2}.actions-link{display:none!important}
+.app{flex-direction:row!important;align-items:center!important;flex-wrap:wrap}
+.app-main{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.app-title{min-width:0;overflow-wrap:anywhere}.app-title b{display:block;overflow-wrap:anywhere}.app-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}.app-actions a{white-space:nowrap}
+.app .app-logo-wrap{width:46px;height:46px;flex-basis:46px}.app .app-logo-fallback{font-size:21px}
+html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y pinch-zoom!important}
+body{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y pinch-zoom!important}
+body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important}
+#buildForm{height:auto!important;min-height:0!important;overflow:visible!important}
+@media(max-width:640px){.app{gap:10px}.app-actions{width:100%;justify-content:flex-start;padding-left:57px}.wizard-app-logo-wrap{width:44px;height:44px;flex-basis:44px}}
+
+/* Premium paired colour controls: retain the two original colour sections. */
+.color-setting-card{padding:14px;border:1px solid #31516f;border-radius:16px;background:linear-gradient(155deg,rgba(18,48,76,.96),rgba(7,25,44,.98));box-shadow:0 10px 26px #0002,inset 0 1px 0 #ffffff0b;}
+.color-setting-card>label{font-size:14px;font-weight:750;letter-spacing:.01em;color:#f0f7ff;margin:0 0 11px;}
+.color-setting-card .color-editor{border-color:#355a78;background:linear-gradient(145deg,#102e4b,#091b30);padding:10px;}
+.color-setting-card .field-inline-system{grid-template-columns:minmax(0,1fr) minmax(145px,1.15fr) 42px;gap:9px;margin-top:13px;padding:11px 10px 2px;border-top:1px solid #31516f;}
+.color-setting-card .field-inline-system label{font-size:12px;color:#cfe3f5;}
+.color-setting-card .field-inline-system .custom-select{min-width:0;}
+.color-setting-card .field-inline-system .custom-select-trigger{min-height:40px;padding:9px 32px 9px 11px;border-radius:10px;font-size:12px;border-color:#3a617e;background:linear-gradient(180deg,#143651,#0b233a);}
+.color-setting-card .field-inline-system .custom-select-trigger:after{right:12px;width:7px;height:7px;}
+.color-setting-card .field-inline-system input[type=color]{width:40px;height:38px;border-radius:10px;padding:3px;border:1px solid #3a617e;background:#0b233a;}
+.color-setting-card .hint{margin-top:8px;}
+@media(max-width:600px){.color-setting-card{padding:12px}.color-setting-card .field-inline-system{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 40px;gap:7px}.color-setting-card .field-inline-system label{grid-column:auto}.color-setting-card .field-inline-system select{width:100%;min-width:0}}
+
+/* Compact, accessible validation toast */
+.validation-toast[hidden]{display:none}
+.validation-toast{position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translate(-50%,-12px);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100vw - 28px);padding:10px 14px;border:1px solid rgba(248,113,113,.28);border-radius:12px;background:rgba(13,29,48,.97);box-shadow:0 12px 34px rgba(0,0,0,.34);color:#f4f8fc;font-size:13px;font-weight:600;line-height:1.35;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease,visibility .18s ease;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:normal;overflow-wrap:anywhere}
+.validation-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.validation-toast-icon{display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:7px;background:rgba(248,113,113,.16);color:#fca5a5;font-size:13px}
+.validation-toast-message{min-width:0}
+#appCategory.invalid-field{border-color:#f87171!important;box-shadow:0 0 0 3px rgba(248,113,113,.12)}
+@media(max-width:420px){.validation-toast{font-size:12px;padding:9px 12px;gap:8px;border-radius:10px}}
+</style></head>
+<body><div id="validationToast" class="validation-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="validation-toast-icon" aria-hidden="true">!</span><span class="validation-toast-message" id="validationToastMessage">Please check the required field.</span></div><main class="wrap">
+<header class="hero"><div class="hero-top"><div class="language-control notranslate" translate="no"><span aria-hidden="true">🌐</span><label class="language-label" for="pageLanguage">भाषा / Language</label><select id="pageLanguage" aria-label="Choose language"><option value="hi">हिन्दी</option><option value="hinglish" selected>Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="or">ଓଡ଼ିଆ</option><option value="as">অসমীয়া</option><option value="ur">اردو</option><option value="sa">संस्कृतम्</option><option value="kok">कोंकणी</option><option value="mni">মৈতৈলোন্</option><option value="ne">नेपाली</option><option value="ks">कॉशुर</option><option value="sd">سنڌي</option><option value="doi">डोगरी</option><option value="brx">बड़ो</option><option value="sat">संताली</option></select></div></div><h1>My App Builder</h1><p>Apni website ko Android app mein badlein. App identity, icon, splash screen, navigation, native permissions aur build options ek jagah set karein.</p><div id="google_translate_element" aria-hidden="true"></div></header>
+<nav class="page-nav" id="builderPageNav" aria-label="Main pages"><button type="button" class="page-nav-btn active" id="openBuilderPage">＋ Build App</button><button type="button" class="page-nav-btn" id="openSavedAppsPage">▣ Saved Apps</button></nav>
+<form id="buildForm">
+<div class="wizard-top"><div class="wizard-app-identity"><span class="wizard-app-logo-wrap"><img id="wizardAppLogo" alt="" hidden><span id="wizardAppLogoFallback">📦</span></span><div class="wizard-app-copy"><strong id="wizardAppName">Aapka App</strong><small>APK Builder</small></div></div><div class="wizard-progress-label"><strong id="wizardStepLabel">Step 1 of 6</strong><span id="wizardStepName">App ki pehchan aur website</span></div><div class="wizard-progress-track"><div class="wizard-progress-fill" id="wizardProgressFill"></div></div></div>
+<section class="panel wizard-step" data-step="1"><h2>1. App ki pehchan aur website</h2><p class="section-note">Yahan app ka naam, Android package aur woh website bharein jise APK mein chalana hai.</p><div class="grid">
+<div class="field"><label>App ka naam *</label><input id="appName" required maxlength="40" placeholder="My Shop"></div>
+<div class="field"><label>Package ID *</label><input id="packageName" required placeholder="com.company.app"><div class="hint">Lowercase letters, numbers aur dots. Example: com.company.shop</div></div>
+<div class="field"><label>App Category *</label><select id="appCategory" required><option value="" selected disabled>App category choose karein</option><option value="productivity">Productivity</option><option value="ai">Artificial Intelligence (AI)</option><option value="business">Business</option><option value="education">Education</option><option value="finance">Finance</option><option value="tools">Tools</option><option value="social">Social</option><option value="communication">Communication</option><option value="health">Health &amp; Fitness</option><option value="entertainment">Entertainment</option><option value="lifestyle">Lifestyle</option><option value="shopping">Shopping</option><option value="travel">Travel</option><option value="audio">Music &amp; Audio</option><option value="video">Video</option><option value="image">Photography</option><option value="news">News</option><option value="maps">Maps &amp; Navigation</option></select><div class="hint">Category APK ke Android manifest mein set hogi. AI aur business jaise labels ko Android ki supported category mein map kiya jayega.</div></div>
+<div class="field full"><label>Website / App URL *</label><input id="appUrl" type="url" required placeholder="https://example.com"></div>
+<div class="field"><label>GitHub Source Repository</label><input id="sourceRepo" type="text" value="" placeholder="owner/repository"><div class="hint">App ka asli source APK ke andar bundle hoga. Public repository ke liye token optional hai; Private repository ke liye apna GitHub token dein.</div></div>
+<div class="field"><label>Source Branch</label><input id="sourceBranch" type="text" value="" placeholder="main"><div class="hint">Jis branch se APK banana hai, uska naam likhein.</div></div>
+<div class="field full"><label>GitHub Private Access Token (Optional)</label><input id="sourceRepoToken" type="password" value="" placeholder="github_pat_••••••••••••" autocomplete="new-password" autocapitalize="off" spellcheck="false"><div class="hint">Private repository ke liye Contents: Read-only permission wala token. Token sirf is build ke liye secure backend par use hoga; save nahi hoga, build logs ya APK mein nahi jayega. Public repository ke liye khaali chhodein.</div></div>
+<div class="field"><label>Version name</label><input id="versionName" placeholder="e.g. 1.0.0"></div>
+<div class="field"><label>Version code</label><input id="versionCode" type="number" min="1" placeholder="e.g. 1"></div>
+<div class="field"><label>Screen orientation</label><select id="orientation"><option value="default">Auto rotate</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+<div class="field"><label>Build type</label><select id="buildType"><option value="apk">APK only — Phone par install</option><option value="both">APK + AAB — Testing bundle</option></select><div class="hint">Normal mobile installation ke liye APK only chunein. AAB testing/Play Store bundle format hai; ise phone par seedha install nahi karte.</div></div>
+</div><div class="wizard-nav"><span></span><button type="button" class="btn wizard-next" data-next="2">Save &amp; Next →</button></div></section>
+<section class="panel wizard-step" data-step="2"><h2>2. App icon, splash screen aur rang</h2><p class="section-note">App install hone par icon aur app khulte waqt splash screen dikhegi.</p><div class="grid">
+<div class="field"><label class="field-label">App Logo / Icon</label><label class="upload-card" for="appIconFile"><span class="upload-symbol">▧</span><span class="upload-copy"><strong>Gallery se photo chunein</strong><small>Square image · 512×512 recommended</small></span><span class="upload-action">Choose file</span></label><input id="appIconFile" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp"><img id="appIconPreview" class="preview" alt="App icon preview"><div class="hint">PNG, JPG ya WebP · Maximum 4 MB</div></div><div class="field"><label class="field-label">Splash Screen Image</label><label class="upload-card" for="splashImageFile"><span class="upload-symbol">▧</span><span class="upload-copy"><strong>Gallery se photo chunein</strong><small>App khulte waqt dikhne wali image</small></span><span class="upload-action">Choose file</span></label><input id="splashImageFile" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp"><img id="splashImagePreview" class="preview" alt="Splash screen preview"><div class="hint">PNG, JPG ya WebP · Maximum 4 MB</div></div>
+
+<div class="field color-setting-card"><label>App theme color</label><div class="color-editor" data-color-editor="themeColor"><button type="button" class="color-chip" aria-label="App theme color choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Theme shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="App theme HEX color" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="themeColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div><div class="hint">App ke primary rang ke saath top status bar bhi isi rang ko follow karegi.</div><div class="field-inline-system"><label for="statusBarMode">Top status bar</label><select id="statusBarMode"><option value="match" selected>Match app theme</option><option value="custom">Custom colour</option></select><input id="statusBarColor" type="color" value="#071a33" aria-label="Top status bar custom colour"></div></div>
+<div class="field color-setting-card"><label>Splash background</label><div class="color-editor" data-color-editor="splashColor"><button type="button" class="color-chip" aria-label="Splash background color choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Splash shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="Splash HEX color" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="splashColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div><div class="hint">App open hote waqt splash screen ka background rang.</div><div class="field-inline-system"><label for="navigationBarMode">Bottom navigation bar</label><select id="navigationBarMode"><option value="match" selected>Match splash background</option><option value="custom">Custom colour</option></select><input id="navigationBarColor" type="color" value="#071a33" aria-label="Bottom navigation bar custom colour"></div></div>
+<div class="field"><label>Splash screen duration</label><select id="splashDuration"><option value="1500">1.5 seconds</option><option value="2500" selected>2.5 seconds</option><option value="3000">3 seconds</option><option value="4000">4 seconds</option></select></div>
+<div class="field"><label>Status bar icons</label><select id="statusBar"><option value="dark">Dark icons</option><option value="light" selected>Light icons</option></select></div>
+
+</div><div class="wizard-nav"><button type="button" class="btn secondary wizard-back" data-back="1">← Back</button><button type="button" class="btn wizard-next" data-next="3">Save &amp; Next →</button></div></section>
+<section class="panel wizard-step" data-step="3"><h2>3. Login Callback / Deep Link Settings</h2><p class="section-note">Google login ya website login ke baad app mein wapas aane ke liye callback URL yahan bharein. Example: staffpro://auth/callback</p><div class="grid"><div class="field full"><label>Login Callback URL (Custom Scheme)</label><input id="callbackUrl" type="text" placeholder="staffpro://auth/callback"><div class="hint">Is URL ko Supabase Authentication → URL Configuration → Redirect URLs mein allow karein. Website ke OAuth redirectTo mein bhi isi URL ka use karein. Website ko callback event handle karna hoga.</div></div><div class="field full"><label>HTTPS App Link (Optional — zaroorat na ho to khaali chhodein)</label><input id="appLinkUrl" type="url" placeholder="https://example.com/auth/callback"><div class="hint">Ye tabhi chahiye jab https website link par click karne se bhi seedha APK khulwana ho. Aam Google / Supabase login ke liye ise khaali chhod dein.</div></div></div><div class="wizard-nav"><button type="button" class="btn secondary wizard-back" data-back="2">← Back</button><button type="button" class="btn wizard-next" data-next="4">Save &amp; Next →</button></div></section>
+<section class="panel wizard-step" data-step="4"><h2>4. Android permissions</h2><p class="section-note">Camera, microphone aur location ke liye Android/WebView runtime permission support APK mein configured hai. Photos aur files ke liye Android system picker use hota hai. Notifications aur Bluetooth jaise native features tabhi kaam karenge jab website unke compatible native API ko call kare; sirf checkbox se website ka code feature nahi ban jata.</p><div class="checks">
+<div class="check"><input type="checkbox" id="permCamera"><label for="permCamera">Camera</label></div>
+<div class="check"><input type="checkbox" id="permMicrophone"><label for="permMicrophone">Microphone / audio</label></div>
+<div class="check"><input type="checkbox" id="permLocation"><label for="permLocation">Location / GPS</label></div>
+<div class="check"><input type="checkbox" id="permNotifications" checked><label for="permNotifications">Notifications</label></div>
+<div class="check"><input type="checkbox" id="permPhotos"><label for="permPhotos">Photos / media</label></div>
+<div class="check"><input type="checkbox" id="permFiles"><label for="permFiles">File access</label></div>
+<div class="check"><input type="checkbox" id="permBluetooth"><label for="permBluetooth">Bluetooth LE</label></div>
+</div><div class="behaviour-inline"><h3>App chalne ka behaviour</h3><div class="checks"><div class="check"><input type="checkbox" id="fullScreen"><label for="fullScreen">Full screen / hide status bar</label></div></div><div class="hint">Supabase + Google login: Supabase Redirect URLs mein app callback add karein. Google Cloud Console mein Supabase ka Auth callback URL (https://PROJECT.supabase.co/auth/v1/callback) hi Authorized redirect URI rahega. Website ko app callback event bhi handle karna hoga.</div></div><div class="wizard-nav"><button type="button" class="btn secondary wizard-back" data-back="3">← Back</button><button type="button" class="btn wizard-next" data-next="5">Save &amp; Next →</button></div></section>
+<section class="panel wizard-step" data-step="5"><h2>5. Android plugins</h2><p class="section-note">Native APIs APK mein bundle hote hain. Aapki website ko window.BuilderNative ke methods call karne honge; sirf checkbox se website ka feature apne-aap nahi banta.</p><div class="checks">
+<div class="check"><input type="checkbox" id="plugCamera"><label for="plugCamera">Camera</label></div>
+<div class="check"><input type="checkbox" id="plugGeolocation"><label for="plugGeolocation">Geolocation</label></div>
+<div class="check"><input type="checkbox" id="plugFilesystem"><label for="plugFilesystem">Filesystem</label></div>
+<div class="check"><input type="checkbox" id="plugShare"><label for="plugShare">Share</label></div>
+<div class="check"><input type="checkbox" id="plugDevice"><label for="plugDevice">Device info</label></div>
+<div class="check"><input type="checkbox" id="plugNetwork"><label for="plugNetwork">Network status</label></div>
+<div class="check"><input type="checkbox" id="plugPreferences"><label for="plugPreferences">Preferences / storage</label></div>
+<div class="check"><input type="checkbox" id="plugBrowser"><label for="plugBrowser">Browser / external links</label></div>
+<div class="check"><input type="checkbox" id="plugLocalNotifications"><label for="plugLocalNotifications">Local notifications</label></div>
+<div class="check"><input type="checkbox" id="plugStatusBar" checked><label for="plugStatusBar">Status bar control</label></div>
+<div class="check"><input type="checkbox" id="plugSplash" checked><label for="plugSplash">Splash screen</label></div>
+<div class="check"><input type="checkbox" id="plugHaptics"><label for="plugHaptics">Haptics / vibration</label></div>
+</div><div class="wizard-nav"><button type="button" class="btn secondary wizard-back" data-back="4">← Back</button><button type="button" class="btn wizard-next" data-next="6">Save &amp; Next →</button></div></section>
+
+<section class="panel wizard-step" data-step="6" hidden><h2>6. Build &amp; Download</h2><p class="section-note">Aapki settings save ho gayi hain. Build shuru karne se pehle details check karein.</p><button type="button" class="btn secondary" id="toggleBuildReview" aria-expanded="false">Show Details</button><div class="review-card" id="buildReview" hidden></div><button class="btn" id="submitBtn" type="button">Build APK</button><div id="buildStatus" class="status" role="status">Build status yahan dikhega. APK build hone ke baad download link aayega.</div><div class="wizard-nav"><button type="button" class="btn secondary wizard-back" data-back="5">← Back</button><span></span></div></section>
+</form>
+
+<section id="savedAppsPage" class="panel" hidden aria-label="Saved apps"><h2>Saved Apps</h2><p class="section-note">Yahan aapke banaye hue apps alag-alag listed hain. Kisi app ke naam par tap karke uski details kholein.</p><div id="savedAppsList" class="top-apps-list"></div></section>
+
+<section id="appDetailsPage" class="panel" hidden aria-label="Saved app details"><div class="wizard-nav" style="margin-top:0"><button type="button" class="btn secondary" id="appDetailsBack">← Saved Apps</button></div><h2 id="appDetailsTitle">App details</h2><div id="appDetailsActions" class="app-actions"></div><button type="button" class="btn secondary" id="revealAppDetails" aria-expanded="false">Show Details</button><div id="appDetailsContent" class="review-card" hidden></div><div id="appDetailsEditorAction" hidden><button type="button" class="btn" id="openFullEditor">Open Full Editor</button></div></section>
+<div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="premium-modal"><div class="modal-icon" aria-hidden="true">🗑️</div><h3 id="deleteModalTitle">APK permanently delete karein?</h3><p id="deleteModalText">Yeh release aur iska APK download link GitHub se hamesha ke liye remove ho jayega. Is action ko undo nahi kiya ja sakta.</p><div class="modal-actions"><button type="button" id="cancelDeleteBtn">Cancel</button><button type="button" class="danger" id="confirmDeleteBtn">Delete permanently</button></div></div></div>
+<div class="foot">My App Builder · Build cloud par GitHub Actions se hota hai. APK ko phone par install karne se pehle permissions check karein.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function previewImage(inputId,previewId){$(inputId).addEventListener('change',()=>{const f=$(inputId).files[0],img=$(previewId);if(!f){img.style.display='none';return}if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>4*1024*1024){alert('PNG, JPG ya WebP image chunein. Maximum size 4 MB hai.');$(inputId).value='';img.style.display='none';return}img.src=URL.createObjectURL(f);img.style.display='block'})}
+previewImage('appIconFile','appIconPreview');previewImage('splashImageFile','splashImagePreview');
+['appIconFile','splashImageFile'].forEach(id=>{const input=$(id);input.addEventListener('change',()=>{const strong=document.querySelector('label[for="'+id+'"] strong');if(strong&&input.files[0])strong.textContent=input.files[0].name;});});
+/* Premium in-page dropdowns replace Android/browser native select popups. */
+function enhanceSelects(){
+  document.querySelectorAll('select').forEach(sel=>{
+    if(sel.dataset.enhanced==='1')return;
+    sel.dataset.enhanced='1';sel.classList.add('native-select-source');
+    const wrap=document.createElement('div');wrap.className='custom-select';
+    const trigger=document.createElement('button');trigger.type='button';trigger.className='custom-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+    const menu=document.createElement('div');menu.className='custom-select-menu';menu.setAttribute('role','listbox');
+    const label=()=>sel.options[sel.selectedIndex]?.textContent||'Select karein';
+    const refresh=()=>{trigger.textContent=label();menu.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-selected',String(i===sel.selectedIndex)));};
+    [...sel.options].forEach((opt,i)=>{
+      const b=document.createElement('button');b.type='button';b.className='custom-select-option';b.textContent=opt.textContent;b.setAttribute('role','option');b.setAttribute('aria-selected',String(i===sel.selectedIndex));
+      b.addEventListener('click',()=>{sel.selectedIndex=i;sel.dispatchEvent(new Event('change',{bubbles:true}));refresh();wrap.classList.remove('open');trigger.setAttribute('aria-expanded','false');});
+      menu.appendChild(b);
+    });
+    trigger.addEventListener('click',()=>{document.querySelectorAll('.custom-select.open').forEach(x=>{if(x!==wrap){x.classList.remove('open');x.querySelector('.custom-select-trigger').setAttribute('aria-expanded','false');}});const open=wrap.classList.toggle('open');trigger.setAttribute('aria-expanded',String(open));});
+    sel.parentNode.insertBefore(wrap,sel);wrap.append(trigger,menu);wrap.appendChild(sel);refresh();
+  });
+  document.addEventListener('click',e=>{document.querySelectorAll('.custom-select.open').forEach(w=>{if(!w.contains(e.target)){w.classList.remove('open');w.querySelector('.custom-select-trigger').setAttribute('aria-expanded','false');}});});
+}
+enhanceSelects();
+const indianLanguageCodes=['en','hi','bn','ta','te','mr','gu','kn','ml','pa','or','as','ur','sa','kok','mni','ne','ks','sd','doi','brx','sat'];
+function setPageLanguage(lang,attempt=0){const combo=document.querySelector('.goog-te-combo');if(!combo){if(attempt<30)setTimeout(()=>setPageLanguage(lang,attempt+1),300);return;}combo.value=lang==='hinglish'?'en':lang;combo.dispatchEvent(new Event('change',{bubbles:true}));localStorage.setItem('myAppBuilderLanguage',lang);}
+function initPageLanguage(){const picker=$('pageLanguage');if(!picker)return;const saved=localStorage.getItem('myAppBuilderLanguage')||'hinglish';if([...picker.options].some(o=>o.value===saved))picker.value=saved;picker.addEventListener('change',()=>setPageLanguage(picker.value));}
+window.googleTranslateElementInit=function(){if(window.google?.translate?.TranslateElement){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:indianLanguageCodes.join(','),autoDisplay:false},'google_translate_element');const saved=localStorage.getItem('myAppBuilderLanguage')||'hinglish';setTimeout(()=>setPageLanguage(saved),500);}};
+initPageLanguage();
+
+function enhanceColorEditors(){
+ const presets=['#071A33','#102B49','#123B5A','#16A879','#20C997','#4D9FFF','#6C63FF','#8B5CF6','#D946EF','#E85D75','#F59E0B','#F4F7FB'];
+ document.querySelectorAll('[data-color-editor]').forEach(editor=>{
+  const id=editor.dataset.colorEditor,input=document.getElementById(id),chip=editor.querySelector('.color-chip'),hex=editor.querySelector('.color-hex'),swatches=editor.querySelector('.color-swatches');
+  const valid=v=>/^#[0-9a-fA-F]{6}$/.test(v);
+  const sync=v=>{if(!valid(v))return;const color=v.toLowerCase();input.value=color;hex.value=color.toUpperCase();chip.style.background=color;};
+  const syncAndNotify=v=>{sync(v);if(valid(v)){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}};
+  chip.addEventListener('click',()=>{hex.focus();hex.select();});
+  input.addEventListener('input',()=>sync(input.value));
+  hex.addEventListener('input',()=>{let v=hex.value.trim();if(!v.startsWith('#'))v='#'+v;if(valid(v))syncAndNotify(v);});
+  hex.addEventListener('blur',()=>{if(!valid(hex.value.trim()))sync(input.value);});
+  presets.forEach(color=>{const b=document.createElement('button');b.type='button';b.className='color-swatch';b.style.background=color;b.title=color;b.setAttribute('aria-label','Color '+color);b.addEventListener('click',()=>syncAndNotify(color));swatches.appendChild(b);});
+  sync(input.value);
+ });
+}
+enhanceColorEditors();
+function syncPairedColorControls(){
+ const pairs=[{mode:'statusBarMode',picker:'statusBarColor',source:'themeColor'},{mode:'navigationBarMode',picker:'navigationBarColor',source:'splashColor'}];
+ pairs.forEach(({mode,picker,source})=>{
+  const select=$(mode),color=$(picker),main=$(source);if(!select||!color||!main)return;
+  const wrapper=color.parentElement;
+  const refresh=()=>{
+   const matched=select.value==='match';
+   color.value=matched?main.value:color.value;
+   color.disabled=matched;
+   color.style.opacity=matched?'.42':'1';
+   color.style.cursor=matched?'not-allowed':'pointer';
+   color.title=matched?'Main colour se automatically match ho raha hai':'Custom colour choose karein';
+   if(wrapper?.classList.contains('field-inline-system'))wrapper.dataset.colorMode=matched?'match':'custom';
+  };
+  select.addEventListener('change',refresh);
+  main.addEventListener('input',()=>{if(select.value==='match')refresh();});
+  main.addEventListener('change',()=>{if(select.value==='match')refresh();});
+  refresh();
+ });
+}
+syncPairedColorControls();
+async function uploadImage(inputId){const f=$(inputId).files[0];if(!f)return '';const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});const r=await fetch('/api/builder/builder/upload-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:f.name,mimeType:f.type,data})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Image upload nahi ho saki');return d.url}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function downloadLatestApk(){const b=$('latestApkBtn'),h=$('latestApkHint');b.disabled=true;b.textContent='APK dhoondh rahe hain…';h.textContent='GitHub Releases check ho rahe hain…';try{const r=await fetch('/api/builder/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Release list load nahi hui');const releases=await r.json();const release=releases.find(x=>(x.assets||[]).some(a=>a.name.toLowerCase().endsWith('.apk')));const apk=release&&(release.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));if(!apk){h.textContent='Abhi APK available nahi hai. Pehle Android Build successful hona zaroori hai.';return;}h.textContent='APK mil gaya: '+apk.name;window.location.href=apk.browser_download_url;}catch(e){h.textContent='Download link load nahi hua: '+e.message;}finally{b.disabled=false;b.textContent='⬇ Download Latest APK';}}
+let pendingDelete={id:null,button:null};
+let editAssetUrls={appIconUrl:"",splashImageUrl:""};
+function closeDeleteModal(){ $('deleteModal').classList.remove('show');pendingDelete={id:null,button:null}; }
+function openDeleteModal(id,button){
+  pendingDelete={id:String(id),button};
+  const title=button.closest('.app')?.querySelector('b')?.textContent||'Selected APK';
+  $('deleteModalText').textContent='“'+title+'” ka GitHub Release aur APK download link hamesha ke liye delete ho jayega. Is action ko undo nahi kiya ja sakta.';
+  $('deleteModal').classList.add('show');
+}
+$('cancelDeleteBtn').addEventListener('click',closeDeleteModal);
+$('deleteModal').addEventListener('click',e=>{if(e.target===$('deleteModal'))closeDeleteModal()});
+$('confirmDeleteBtn').addEventListener('click',async()=>{
+  const {id,button}=pendingDelete;if(!id||!button)return;
+  const confirmButton=$('confirmDeleteBtn');confirmButton.disabled=true;confirmButton.textContent='Deleting…';button.disabled=true;
+  try{
+    const r=await fetch('/api/builder/builder/delete-app/'+encodeURIComponent(id),{method:'DELETE',headers:builderHeaders()});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.success)throw Error(d.error||'Delete nahi ho saka');
+    closeDeleteModal();await fetchApps();
+  }catch(e){$('deleteModalText').textContent=e.message;button.disabled=false;}
+  finally{confirmButton.disabled=false;confirmButton.textContent='Delete permanently';}
+});
+function setMainPage(page){$('buildForm').hidden=page!=='builder';$('savedAppsPage').hidden=page!=='apps';$('appDetailsPage').hidden=page!=='details';$('openBuilderPage').classList.toggle('active',page==='builder');$('openSavedAppsPage').classList.toggle('active',page==='apps');window.scrollTo({top:0,behavior:'smooth'});}
+function showBuilderPage(){setMainPage('builder');}
+function showSavedAppsPage(){setMainPage('apps');}
+$('openBuilderPage')?.addEventListener('click',showBuilderPage);
+$('openSavedAppsPage')?.addEventListener('click',showSavedAppsPage);
+$('appDetailsBack')?.addEventListener('click',showSavedAppsPage);
+$('toggleBuildReview')?.addEventListener('click',()=>{const box=$('buildReview'),btn=$('toggleBuildReview');box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));btn.textContent=box.hidden?'Show Details':'Hide Details';if(!box.hidden)updateBuildReview();});
+let activeDetailsId=null;
+async function openAppDetails(id){try{const r=await fetch('/api/builder/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Saved app details load nahi hui');const releases=await r.json();const release=releases.find(x=>String(x.builderRecordId||x.id)===String(id));if(!release)throw Error('Saved app nahi mila');const cfg=getReleaseConfig(release.body)||{};activeDetailsId=String(id);const asset=(release.assets||[]).find(x=>x.name.toLowerCase().endsWith('.apk'));$('appDetailsTitle').textContent=cfg.appName||String(release.name||'Saved app').split(' | ')[0];const pretty={appName:'App name',packageName:'Package ID',appUrl:'Website URL',appCategory:'App category',versionName:'Version name',versionCode:'Version code',orientation:'Screen orientation',buildType:'Build type',callbackUrl:'Login callback URL',appLinkUrl:'HTTPS App Link',themeColor:'App theme color',splashColor:'Splash background',splashDuration:'Splash screen duration',statusBar:'Status bar style',statusBarMode:'Top bar background mode',statusBarColor:'Top bar custom colour',navigationBarMode:'Bottom bar background mode',navigationBarColor:'Bottom bar custom colour',sourceRepo:'GitHub source repository',sourceBranch:'Source branch'};const rows=Object.entries(pretty).map(([k,label])=>[label,cfg[k]??'—']);for(const k of checks)rows.push([k,cfg[k]?'Enabled':'Disabled']);rows.push(['GitHub access token',release.builderRecordId?'Encrypted form mein secure save hai; Edit karne par restore hoga.':'Purane build ke liye token saved nahi hai.']);const img=(label,url)=>url&&/^https:\/\//i.test(url)?'<div class="details-image"><span>'+label+'</span><img src="'+esc(url)+'" alt="'+label+'"></div>':'';$('appDetailsContent').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+img('App icon',cfg.appIconUrl)+img('Splash screen image',cfg.splashImageUrl)+'<p class="hint">Security: GitHub access token MongoDB mein encrypted form mein save hota hai aur sirf isi Google account ke Edit action par restore hota hai.</p>';$('appDetailsContent').hidden=true;$('appDetailsEditorAction').hidden=true;$('revealAppDetails').hidden=false;$('revealAppDetails').textContent='Show Details';$('revealAppDetails').setAttribute('aria-expanded','false');$('appDetailsActions').innerHTML=(asset?'<a class="download-link" href="'+esc(asset.browser_download_url)+'" target="_blank" rel="noopener">⬇ Download APK</a>':'<span class="hint">APK unavailable</span>')+'<button type="button" class="delete-btn" id="detailsDelete">Delete</button>';$('detailsDelete').addEventListener('click',()=>{const b=document.querySelector('[data-delete-id="'+CSS.escape(String(id))+'"]');if(b)openDeleteModal(id,b)});$('revealAppDetails').onclick=()=>{const visible=$('appDetailsContent').hidden;$('appDetailsContent').hidden=!visible;$('appDetailsEditorAction').hidden=!visible;$('revealAppDetails').setAttribute('aria-expanded',String(visible));$('revealAppDetails').textContent=visible?'Hide Details':'Show Details';};$('openFullEditor').onclick=()=>{showBuilderPage();editApp(activeDetailsId)};setMainPage('details');}catch(e){alert(e.message)}}
+function getReleaseConfig(body){
+  const match=String(body||'').match(/<!-- MY_APP_BUILDER_CONFIG_START -->([\s\S]*?)<!-- MY_APP_BUILDER_CONFIG_END -->/);
+  if(!match)return null;
+  try{return JSON.parse(match[1].trim())}catch(e){return null}
+}
+function editApp(id){fetch('/api/builder/builder/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Saved app load nahi hua');return d;}).then(d=>{const cfg=d.app.config||{};const map={appName:'appName',packageName:'packageName',appUrl:'appUrl',appCategory:'appCategory',versionName:'versionName',versionCode:'versionCode',orientation:'orientation',buildType:'buildType',callbackUrl:'callbackUrl',appLinkUrl:'appLinkUrl',themeColor:'themeColor',splashColor:'splashColor',splashDuration:'splashDuration',statusBar:'statusBar',statusBarMode:'statusBarMode',statusBarColor:'statusBarColor',navigationBarMode:'navigationBarMode',navigationBarColor:'navigationBarColor',sourceRepo:'sourceRepo',sourceBranch:'sourceBranch'};Object.entries(map).forEach(([k,v])=>{if($(v)&&cfg[k]!==undefined){$(v).value=(k==='versionCode'?String(Math.max(1,Number(cfg[k])||1)+1):cfg[k]);if($(v).tagName==='SELECT')$(v).dispatchEvent(new Event('change',{bubbles:true}));}});checks.forEach(k=>{if($(k))$(k).checked=cfg[k]===true});editAssetUrls={appIconUrl:cfg.appIconUrl||'',splashImageUrl:cfg.splashImageUrl||''};$('sourceRepoToken').value=d.sourceRepoToken||'';if(editAssetUrls.appIconUrl){$('appIconPreview').src=editAssetUrls.appIconUrl;$('appIconPreview').style.display='block'}if(editAssetUrls.splashImageUrl){$('splashImagePreview').src=editAssetUrls.splashImageUrl;$('splashImagePreview').style.display='block'}updateWizardIdentity();showWizardStep(1);$('buildStatus').textContent='Purani settings load ho gayi hain. Version Code agle update ke liye badha diya gaya hai. Changes karke Build karein.'}).catch(e=>$('buildStatus').textContent=e.message)}
+const builderDeviceId=(()=>{let id=localStorage.getItem('myAppBuilderDeviceId');if(!id){id=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});localStorage.setItem('myAppBuilderDeviceId',id);}return id;})();
+(function captureMiAssistantGoogleSession(){
+ try {
+  const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+  const token=hash.get('mi_token');
+  if(token){sessionStorage.setItem('miAssistantFirebaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
+ } catch(e) {}
+})();
+function builderHeaders(extra={}) {
+ const token=sessionStorage.getItem('miAssistantFirebaseToken')||'';
+ return {'X-Builder-Id':builderDeviceId,...(token?{Authorization:'Bearer '+token}:{}),...extra};
+}
+async function fetchApps(){
+  try{
+    const r=await fetch('/api/builder/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error();
+    const releases=await r.json();
+    $('savedAppsList').innerHTML=releases.length?releases.map(x=>{
+      const cfg=getReleaseConfig(x.body);
+      const title=esc(cfg?.appName||String(x.name||'My App').split(' | ')[0]);
+      const icon=cfg?.appIconUrl&&/^https:\/\//i.test(cfg.appIconUrl)
+        ?'<span class="app-logo-wrap"><img class="app-logo" src="'+esc(cfg.appIconUrl)+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="app-logo-fallback" style="display:none">📦</span></span>'
+        :'<span class="app-logo-wrap"><span class="app-logo-fallback">📦</span></span>';
+      const asset=(x.assets||[]).find(z=>z.name.toLowerCase().endsWith('.apk'));
+      const id=String(x.builderRecordId||x.id||'');
+      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(x.published_at).toLocaleString()+'</small></span></button><div class="app-actions">'+(asset?'<a target="_blank" rel="noopener" href="'+esc(asset.browser_download_url)+'">⬇ Download APK</a>':'<span class="hint">APK unavailable</span>')+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
+    }).join(''):'<p class="hint">Abhi koi generated app nahi hai.</p>';
+    $('savedAppsList').querySelectorAll('[data-open-id]').forEach(b=>b.addEventListener('click',()=>openAppDetails(b.dataset.openId)));
+    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>b.addEventListener('click',()=>editApp(b.dataset.editId)));
+    $('savedAppsList').querySelectorAll('[data-delete-id]').forEach(b=>b.addEventListener('click',()=>openDeleteModal(b.dataset.deleteId,b)));
+    return releases.length;
+  }catch(e){$('savedAppsList').textContent='App list abhi load nahi ho saki.';return 0}
+}
+const checks=['permCamera','permMicrophone','permLocation','permNotifications','permPhotos','permFiles','permBluetooth','plugCamera','plugGeolocation','plugFilesystem','plugShare','plugDevice','plugNetwork','plugPreferences','plugBrowser','plugLocalNotifications','plugStatusBar','plugSplash','plugHaptics','fullScreen'];
+async function pollBuild(buildId){
+  const status=$('buildStatus');
+  try{
+    const r=await fetch('/api/builder/builder/build-status/'+encodeURIComponent(buildId)+'?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const d=await r.json();
+    if(!r.ok||!d.success) throw Error(d.error||'Build status load nahi hua');
+    const steps=(d.steps||[]).map(step=>{
+      const done=step.status==='completed'&&step.conclusion==='success';
+      const failed=step.conclusion==='failure';
+      const mark=done?'✓':failed?'✕':step.status==='in_progress'?'●':'○';
+      return '<div class="build-step '+(done?'done':failed?'failed':'')+'"><b>'+mark+'</b><span>'+esc(step.name)+(step.status==='in_progress'?' — chal raha hai':'')+(failed?' — failed':'')+'</span></div>';
+    }).join('');
+    let links='';
+    if(d.release){
+      if(d.release.apkUrl) links+='<a class="download-link" href="'+esc(d.release.apkUrl)+'" target="_blank" rel="noopener">⬇ Download APK</a>';
+      if(d.release.aabUrl) links+='<a class="download-link" href="'+esc(d.release.aabUrl)+'" target="_blank" rel="noopener">⬇ Download AAB</a>';
+      if(d.release.url) links+='<p><a class="actions-link" href="'+esc(d.release.url)+'" target="_blank" rel="noopener">Alag GitHub Release link kholein</a></p>';
+    }
+    const actions=d.actionsUrl?'<p><a class="actions-link" href="'+esc(d.actionsUrl)+'" target="_blank" rel="noopener">Build logs / exact error dekhein</a></p>':'';
+    const percent=Math.max(0,Math.min(100,Number(d.progress)||0));
+    status.innerHTML='<b>'+esc(d.message||'Build status')+'</b><div class="build-meta">Build ID: '+esc(buildId)+(d.runId?' · GitHub Run: '+esc(d.runId):'')+'</div><div class="progress-track"><div class="progress-fill" style="width:'+percent+'%"></div></div><div class="build-meta">'+percent+'% · '+esc(d.currentStep||'Waiting')+'</div>'+(steps?'<div class="build-steps">'+steps+'</div>':'')+links+actions;
+    await fetchApps();
+    if(d.status==='success'){
+      $('submitBtn').disabled=false;$('submitBtn').textContent='Build APK';return;
+    }
+    if(d.status==='failure'){
+      $('submitBtn').disabled=false;$('submitBtn').textContent='Build APK';return;
+    }
+    window.setTimeout(()=>pollBuild(buildId),8000);
+  }catch(err){
+    status.textContent='Build bhej diya gaya hai, lekin status abhi nahi mil raha: '+err.message+'\nBuild ID: '+buildId+'\nKuch der baad page refresh karke Apps list check karein.';
+    window.setTimeout(()=>pollBuild(buildId),15000);
+  }
+}
+async function buildApp(){
+  if(currentWizardStep!==6)return;
+  persistWizardDraft();
+  const btn=$('submitBtn'),status=$('buildStatus');
+  const pkg=$('packageName').value.trim();
+  if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)){
+    status.textContent='Package ID sahi format mein likhein, jaise com.company.app';return;
+  }
+  const buildId='build-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);localStorage.setItem('myAppBuilderLastBuildId',buildId);
+  const payload={buildId,appCategory:$('appCategory').value==='game'?'productivity':$('appCategory').value,sourceRepo:$('sourceRepo').value.trim(),sourceBranch:$('sourceBranch').value.trim()||'main',sourceRepoToken:$('sourceRepoToken').value.trim(),callbackUrl:$("callbackUrl").value.trim(),appLinkUrl:$("appLinkUrl").value.trim(),appName:$('appName').value.trim(),appUrl:$('appUrl').value.trim(),packageName:pkg.toLowerCase(),versionName:$('versionName').value.trim()||'1.0.0',versionCode:Number($('versionCode').value)||1,orientation:$('orientation').value,buildType:$('buildType').value,appIconUrl:editAssetUrls.appIconUrl||'',splashImageUrl:editAssetUrls.splashImageUrl||'',themeColor:$('themeColor').value,splashColor:$('splashColor').value,splashDuration:Number($('splashDuration').value),statusBar:$('statusBar').value,statusBarMode:$('statusBarMode').value,statusBarColor:$('statusBarColor').value,navigationBarMode:$('navigationBarMode').value,navigationBarColor:$('navigationBarColor').value};
+  checks.forEach(k=>payload[k]=$(k).checked);
+  btn.disabled=true;btn.textContent='Build APK';
+  status.textContent='Gallery se chuni hui images upload ho rahi hain…';
+  try{
+    if($('appIconFile').files[0])payload.appIconUrl=await uploadImage('appIconFile');
+    if($('splashImageFile').files[0])payload.splashImageUrl=await uploadImage('splashImageFile');
+    status.textContent='GitHub Actions ko Capacitor Android build request bhej rahe hain…';
+    const r=await fetch('/api/builder/build',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
+    $('sourceRepoToken').value='';
+    payload.sourceRepoToken='';
+    const d=await r.json();
+    if(!r.ok||!d.success)throw Error(d.error||'Build request fail hui');
+    pollBuild(d.buildId||buildId);
+  }catch(err){
+    status.textContent='Build start nahi hua: '+err.message;
+    localStorage.removeItem('myAppBuilderLastBuildId');
+    btn.disabled=false;btn.textContent='Build APK';
+  }
+}
+function resetBuilderAfterDownload(){
+  try{localStorage.removeItem(wizardDraftKey);}catch(e){}
+  const form=$('buildForm');form.reset();
+  form.querySelectorAll('input[type="text"],input[type="url"],input[type="number"],input[type="password"]').forEach(el=>{el.value='';});
+  form.querySelectorAll('input[type="checkbox"]').forEach(el=>{el.checked=false;});
+  $('sourceRepoToken').value='';
+  ['appIconPreview','splashImagePreview'].forEach(id=>{const img=$(id);img.removeAttribute('src');img.style.display='none';});
+  $('appIconFile').value='';$('splashImageFile').value='';
+  editAssetUrls={appIconUrl:'',splashImageUrl:''};
+  currentWizardStep=1;showWizardStep(1);
+  $('buildStatus').textContent='Download complete. Naya APK banane ke liye details bharein.';
+}
+$('buildStatus').addEventListener('click',e=>{
+  const link=e.target.closest('a.download-link');
+  if(link&&/Download APK|Download AAB/.test(link.textContent||''))resetBuilderAfterDownload();
+});
+$('submitBtn').addEventListener('click',buildApp);
+$('buildForm').addEventListener('submit',e=>{e.preventDefault();if(currentWizardStep===6)buildApp();});
+const wizardStepNames={1:'App ki pehchan aur website',2:'App icon, splash screen aur rang',3:'Login Callback / Deep Link Settings',4:'Android permissions',5:'Android plugins aur app behaviour',6:'Build & Download'};
+let currentWizardStep=1;const wizardDraftKey='myAppBuilderWizardDraftV1';
+function persistWizardDraft(){const data={};document.querySelectorAll('#buildForm input:not([type=file]):not([type=password]),#buildForm select').forEach(el=>{if(!el.id)return;data[el.id]=el.type==='checkbox'?el.checked:el.value;});data.step=currentWizardStep;try{localStorage.setItem(wizardDraftKey,JSON.stringify(data));}catch(e){}}
+function restoreWizardDraft(){try{const data=JSON.parse(localStorage.getItem(wizardDraftKey)||'{}');Object.entries(data).forEach(([id,value])=>{if(id==='step')return;const el=$(id);if(!el||el.type==='file'||el.type==='password')return;if(el.type==='checkbox')el.checked=!!value;else el.value=String(value);if(el.tagName==='SELECT')el.dispatchEvent(new Event('change',{bubbles:true}));});currentWizardStep=Math.min(6,Math.max(1,Number(data.step)||1));}catch(e){currentWizardStep=1;}}
+function updateBuildReview(){const rows=[['App name',$('appName').value||'—'],['Website',$('appUrl').value||'—'],['Package ID',$('packageName').value||'—'],['Category',$('appCategory').selectedOptions[0]?.textContent||'Productivity'],['Version',$('versionName').value||'1.0.0'],['Version code',$('versionCode').value||'1'],['Orientation',$('orientation').value],['Build type',$('buildType').value],['Callback URL',$('callbackUrl').value||'—'],['App Link',$('appLinkUrl').value||'—'],['Theme color',$('themeColor').value],['Splash color',$('splashColor').value],['Splash duration',$('splashDuration').value+' ms'],['Status bar icons',$('statusBar').value],['Top bar mode',$('statusBarMode').value],['Top bar colour',$('statusBarMode').value==='match'?'Match app theme':$('statusBarColor').value],['Bottom bar mode',$('navigationBarMode').value],['Bottom bar colour',$('navigationBarMode').value==='match'?'Match app theme':$('navigationBarColor').value],['Source repository',$('sourceRepo').value||'—'],['Source branch',$('sourceBranch').value||'main']];checks.forEach(k=>rows.push([k,$(k).checked?'Enabled':'Disabled']));$('buildReview').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+($('appIconPreview').style.display!=='none'&&$('appIconPreview').src?'<div class="details-image"><span>App icon</span><img src="'+esc($('appIconPreview').src)+'" alt="App icon"></div>':'')+($('splashImagePreview').style.display!=='none'&&$('splashImagePreview').src?'<div class="details-image"><span>Splash screen image</span><img src="'+esc($('splashImagePreview').src)+'" alt="Splash image"></div>':'');}
+function updateWizardIdentity(){const name=$('appName')?.value.trim()||'Aapka App';$('wizardAppName').textContent=name;const preview=$('appIconPreview');const logo=$('wizardAppLogo'),fallback=$('wizardAppLogoFallback');if(preview&&preview.style.display!=='none'&&preview.src){logo.src=preview.src;logo.hidden=false;fallback.hidden=true;}else{logo.removeAttribute('src');logo.hidden=true;fallback.hidden=false;}}
+function showWizardStep(step){currentWizardStep=step;document.querySelectorAll('.wizard-step').forEach(el=>{el.hidden=Number(el.dataset.step)!==step;});$('wizardStepLabel').textContent='Step '+step+' of 6';$('wizardStepName').textContent=wizardStepNames[step];$('wizardProgressFill').style.width=(step/6*100)+'%';$('wizardDots').innerHTML=Array.from({length:6},(_,i)=>'<span class="wizard-dot '+(i+1<step?'done':i+1===step?'active':'')+'"></span>').join('');updateWizardIdentity();if(step===6)updateBuildReview();persistWizardDraft();window.scrollTo({top:0,behavior:'smooth'});}
+let validationToastTimer=null;function showValidationToast(message,field){const toast=$('validationToast'),label=$('validationToastMessage');if(!toast||!label)return;label.textContent=message;toast.hidden=false;requestAnimationFrame(()=>toast.classList.add('show'));if(validationToastTimer)clearTimeout(validationToastTimer);validationToastTimer=setTimeout(()=>{toast.classList.remove('show');setTimeout(()=>{toast.hidden=true;},220);},2600);if(field){field.classList.add('invalid-field');field.focus({preventScroll:true});field.addEventListener('change',()=>field.classList.remove('invalid-field'),{once:true});}}function validateWizardStep(step){const panel=document.querySelector('.wizard-step[data-step="'+step+'"]');if(!panel)return true;for(const el of panel.querySelectorAll('input,select,textarea')){if(el.required&&!el.checkValidity()){const message=el.id==='appCategory'?'App category select karein.':(el.validationMessage||'Is field ko sahi tarah bharein.');showValidationToast(message,el);return false;}}if(step===1){const pkg=$('packageName').value.trim();if(pkg.split('.').length<2||pkg.split('.').some(part=>!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(part))){showValidationToast('Package ID ka format sahi karein, jaise com.company.app.',$('packageName'));return false;}if($('appUrl').value&&!/^https:\/\//i.test($('appUrl').value.trim())){showValidationToast('Website URL HTTPS hona chahiye.',$('appUrl'));return false;}}return true;}
+document.querySelectorAll('.wizard-next').forEach(btn=>btn.addEventListener('click',()=>{if(!validateWizardStep(currentWizardStep))return;persistWizardDraft();showWizardStep(Number(btn.dataset.next));}));
+document.querySelectorAll('.wizard-back').forEach(btn=>btn.addEventListener('click',()=>showWizardStep(Number(btn.dataset.back))));
+document.querySelectorAll('#buildForm input,#buildForm select').forEach(el=>{el.addEventListener('input',persistWizardDraft);el.addEventListener('change',persistWizardDraft);});
+
+function packageSlug(value){return String(value||'').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'').replace(/^[0-9]+/,'').slice(0,30)||'myapp';}
+function autoPackageName(){const field=$('packageName'),name=$('appName').value.trim();if(!name||field.dataset.userEdited==='true')return;if(!field.value.trim()||field.dataset.autoGenerated==='true'){field.value='com.'+packageSlug(name)+'.app';field.dataset.autoGenerated='true';persistWizardDraft();}}
+$('appName').addEventListener('input',()=>{updateWizardIdentity();persistWizardDraft();});
+$('appName').addEventListener('change',autoPackageName);
+$('appName').addEventListener('blur',autoPackageName);
+$('packageName').addEventListener('input',()=>{const field=$('packageName');field.dataset.autoGenerated='';field.dataset.userEdited='true';});
+$('appUrl').addEventListener('input',()=>{const name=$('versionName'),code=$('versionCode');if(!name.value.trim()||name.dataset.autoGenerated==='true'){name.value='1.0.0';name.dataset.autoGenerated='true';}if(!code.value.trim()||code.dataset.autoGenerated==='true'){code.value='1';code.dataset.autoGenerated='true';}persistWizardDraft();});
+$('versionName').addEventListener('input',()=>{$('versionName').dataset.autoGenerated='';});
+$('versionCode').addEventListener('input',()=>{$('versionCode').dataset.autoGenerated='';});
+
+$('appIconFile').addEventListener('change',updateWizardIdentity);
+try{localStorage.removeItem(wizardDraftKey);}catch(e){}currentWizardStep=1;showWizardStep(1);
+const savedBuildId=localStorage.getItem('myAppBuilderLastBuildId');if(savedBuildId)pollBuild(savedBuildId);
+
+</script><script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script></body></html>
