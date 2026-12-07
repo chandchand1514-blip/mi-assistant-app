@@ -1,0 +1,65 @@
+name: Import sanitized M.I Assistant source ZIP
+
+on:
+  push:
+    paths:
+      - "MI-Assistant-Full-Source-Code-SAFE.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  extract-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract safe source archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import stat
+          import zipfile
+
+          archive = "MI-Assistant-Full-Source-Code-SAFE.zip"
+          if not os.path.isfile(archive):
+              raise SystemExit("Expected sanitized source archive was not found.")
+
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename.replace("\\", "/")
+                  if name.startswith("/") or any(part in ("", ".", "..") for part in name.split("/")):
+                      if name.endswith("/") and name.rstrip("/"):
+                          name = name.rstrip("/")
+                      else:
+                          raise SystemExit(f"Unsafe archive path rejected: {item.filename}")
+                  if name == ".git" or name.startswith(".git/"):
+                      raise SystemExit("Archive must not contain Git metadata.")
+                  mode = item.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symlink rejected: {item.filename}")
+                  if item.is_dir():
+                      continue
+                  target = os.path.abspath(name)
+                  if not target.startswith(os.path.abspath(".") + os.sep):
+                      raise SystemExit(f"Path traversal rejected: {item.filename}")
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  with z.open(item) as src, open(target, "wb") as dst:
+                      dst.write(src.read())
+
+          os.remove(archive)
+          PY
+
+      - name: Commit extracted source to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Import sanitized M.I Assistant source"
+          git push
