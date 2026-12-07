@@ -5615,30 +5615,25 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
 
             
-            {/* My App Builder - shared Google account */}
+            {/* My App Builder - embedded in MI Assistant with the same Google account */}
             <div className="px-3 pt-2.5 pb-1 border-t border-white/5">
               <button
                 type="button"
-                onClick={async (e) => {
+                onClick={(e) => {
                   e.stopPropagation();
                   if (!firebaseUser) {
                     setAuthModeTab('google');
                     setIsGoogleAuthModalOpen(true);
                     return;
                   }
-                  try {
-                    const idToken = await firebaseUser.getIdToken(true);
-                    window.location.href = 'https://my-app-builder-82nd.onrender.com/#mi_token=' + encodeURIComponent(idToken);
-                  } catch (error) {
-                    triggerQeToast('Google account verify nahi ho saka. Dobara Google sign in karein.');
-                  }
+                  setAppBuilderInitialTab('builder');
+                  setShowAppBuilderPage(true);
                 }}
                 className="w-full px-3 py-3 rounded-xl bg-gradient-to-r from-[#102b49] to-[#0b1b30] hover:from-[#173b60] hover:to-[#102b49] border border-[#31516f] hover:border-emerald-400/60 text-white flex items-center justify-center gap-2 text-sm font-bold shadow-lg transition-all cursor-pointer active:scale-[0.98]"
-                title="Open My App Builder using your signed-in Google account"
+                title="Open My App Builder inside MI Assistant"
               >
                 <Smartphone className="w-4 h-4 text-emerald-300" />
                 <span>My App Builder</span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
               </button>
             </div>
 
