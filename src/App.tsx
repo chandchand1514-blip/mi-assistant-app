@@ -3045,7 +3045,7 @@ Showing lines 1 to 200
       const isMale = ['aditya', 'rahul', 'amit', 'kabir', 'rohan', 'dev', 'shubh', 'varun'].includes(voiceStyle);
 
       const allVoices = window.speechSynthesis.getVoices();
-      const isHindi = /[\u0900-\u097F]/.test(text) || appLanguage === 'Hindi' || /\b(hai|aur|aap|karein|nhi|nahi|ka|ke|ki|ko|se|me|mein|par|ye|yeh|karke|bhi|dikh|jod|rahi|wala|wali|maine)\b/i.test(text);
+      const isHindi = appLanguage !== 'English';
 
       let matchedVoice: SpeechSynthesisVoice | null = null;
       if (allVoices && allVoices.length > 0) {
