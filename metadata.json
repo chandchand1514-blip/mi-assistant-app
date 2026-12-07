@@ -1,0 +1,11 @@
+{
+  "name": "M.i Assistant",
+  "description": "M.i Assistant - Next-generation AI Coding Studio, Voice Assistant, Instant Web App Builder, and Smart Workspace.",
+  "requestFramePermissions": [
+    "microphone",
+    "downloads"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

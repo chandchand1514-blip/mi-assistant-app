@@ -1,0 +1,387 @@
+{
+  "packageName": "MI-Assistant-Full-Source-Code.zip",
+  "generatedAt": "2026-12-07T20:41:00.169Z",
+  "totalFiles": 51,
+  "totalUncompressedBytes": 1592873,
+  "files": [
+    {
+      "relativePath": ".env.example",
+      "sizeBytes": 1288,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": ".gitignore",
+      "sizeBytes": 78,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": "bun.lock",
+      "sizeBytes": 171281,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": "firebase-applet-config.json",
+      "sizeBytes": 546,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "firebase-blueprint.json",
+      "sizeBytes": 8438,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "firestore.rules",
+      "sizeBytes": 2075,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "gmail-smtp-config.example.json",
+      "sizeBytes": 159,
+      "category": "config",
+      "redacted": true
+    },
+    {
+      "relativePath": "index.html",
+      "sizeBytes": 1472,
+      "category": "public",
+      "redacted": false
+    },
+    {
+      "relativePath": "metadata.json",
+      "sizeBytes": 308,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": "package.json",
+      "sizeBytes": 1469,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": "public/google4c7c29694a2e951b.html",
+      "sizeBytes": 54,
+      "category": "public",
+      "redacted": false
+    },
+    {
+      "relativePath": "public/manifest.json",
+      "sizeBytes": 883,
+      "category": "public",
+      "redacted": false
+    },
+    {
+      "relativePath": "public/sw.js",
+      "sizeBytes": 734,
+      "category": "public",
+      "redacted": false
+    },
+    {
+      "relativePath": "sarvam_test.py",
+      "sizeBytes": 800,
+      "category": "scripts",
+      "redacted": false
+    },
+    {
+      "relativePath": "server.ts",
+      "sizeBytes": 124801,
+      "category": "backend",
+      "redacted": true
+    },
+    {
+      "relativePath": "server/apkBuilder.js",
+      "sizeBytes": 48700,
+      "category": "backend",
+      "redacted": false
+    },
+    {
+      "relativePath": "server/apkBuilder.ts",
+      "sizeBytes": 51318,
+      "category": "backend",
+      "redacted": false
+    },
+    {
+      "relativePath": "server/sourceExporter.ts",
+      "sizeBytes": 18495,
+      "category": "backend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/App.tsx",
+      "sizeBytes": 599052,
+      "category": "frontend",
+      "redacted": true
+    },
+    {
+      "relativePath": "src/components/AgentToolModal.tsx",
+      "sizeBytes": 8859,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/ApkStandalonePage.tsx",
+      "sizeBytes": 9191,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/AppBuilderModal.tsx",
+      "sizeBytes": 175588,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/AppVersionsModal.tsx",
+      "sizeBytes": 10096,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/AudioWaveformVisualizer.tsx",
+      "sizeBytes": 17663,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/FullPageSettingsModal.tsx",
+      "sizeBytes": 45405,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/GoogleChatModal.tsx",
+      "sizeBytes": 19178,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/GoogleSlidesModal.tsx",
+      "sizeBytes": 33958,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/SourceExportModal.tsx",
+      "sizeBytes": 19217,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/UserAvatar.tsx",
+      "sizeBytes": 2265,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/UserProfileModal.tsx",
+      "sizeBytes": 18437,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/components/VercelDeployPlatform.tsx",
+      "sizeBytes": 85701,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/db/drizzle.config.ts",
+      "sizeBytes": 977,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/db/index.ts",
+      "sizeBytes": 734,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/db/schema.ts",
+      "sizeBytes": 1904,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/db/users.ts",
+      "sizeBytes": 2337,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/firebase.ts",
+      "sizeBytes": 36310,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/index.css",
+      "sizeBytes": 3007,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/lib/firebase-admin.ts",
+      "sizeBytes": 302,
+      "category": "database",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/main.tsx",
+      "sizeBytes": 231,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/middleware/auth.ts",
+      "sizeBytes": 855,
+      "category": "backend",
+      "redacted": false
+    },
+    {
+      "relativePath": "src/utils/androidProjectGenerator.ts",
+      "sizeBytes": 51343,
+      "category": "frontend",
+      "redacted": false
+    },
+    {
+      "relativePath": "test-msg.js",
+      "sizeBytes": 1216,
+      "category": "scripts",
+      "redacted": false
+    },
+    {
+      "relativePath": "test-regex.js",
+      "sizeBytes": 162,
+      "category": "scripts",
+      "redacted": false
+    },
+    {
+      "relativePath": "test-tts.ts",
+      "sizeBytes": 467,
+      "category": "scripts",
+      "redacted": false
+    },
+    {
+      "relativePath": "tsconfig.json",
+      "sizeBytes": 539,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": "update-tab.js",
+      "sizeBytes": 1712,
+      "category": "scripts",
+      "redacted": false
+    },
+    {
+      "relativePath": "vite.config.ts",
+      "sizeBytes": 708,
+      "category": "config",
+      "redacted": false
+    },
+    {
+      "relativePath": "README_EXPORT_GUIDE.md",
+      "sizeBytes": 10836,
+      "category": "docs",
+      "redacted": false
+    },
+    {
+      "relativePath": "published_apps.json",
+      "sizeBytes": 3,
+      "category": "data",
+      "redacted": true
+    },
+    {
+      "relativePath": "SECURITY_REVIEW.md",
+      "sizeBytes": 1721,
+      "category": "docs",
+      "redacted": false
+    }
+  ],
+  "excludedFiles": [
+    {
+      "relativePath": "node_modules/",
+      "reason": "Installed npm dependencies (reinstall via npm install)"
+    },
+    {
+      "relativePath": "dist/",
+      "reason": "Compiled build output (rebuilt via npm run build)"
+    },
+    {
+      "relativePath": ".aistudio/",
+      "reason": "AI Studio platform runtime internal state"
+    },
+    {
+      "relativePath": ".env / .env.*",
+      "reason": "Runtime environment secrets excluded for security (use .env.example)"
+    },
+    {
+      "relativePath": "gmail-smtp-config.json",
+      "reason": "Contains live Gmail appPassword secret (replaced with redacted gmail-smtp-config.example.json)"
+    },
+    {
+      "relativePath": ".email_otp_cache.json",
+      "reason": "Ephemeral runtime OTP cache"
+    },
+    {
+      "relativePath": "prev_app.tsx",
+      "reason": "0-byte empty temporary file"
+    },
+    {
+      "relativePath": "public/assets/aistudio/",
+      "reason": "35 MB chat attachment video & test screenshots (not part of app source code)"
+    }
+  ],
+  "environmentVariables": [
+    "GEMINI_API_KEY",
+    "SARVAM_API_KEY",
+    "RESEND_API_KEY",
+    "TRIPO3D_API_KEY",
+    "GMAIL_USER",
+    "GMAIL_APP_PASSWORD",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "PHONEPE_MERCHANT_ID",
+    "SQL_HOST",
+    "SQL_PORT",
+    "SQL_DB_NAME",
+    "SQL_USER",
+    "SQL_PASSWORD",
+    "SQL_ADMIN_USER",
+    "SQL_ADMIN_PASSWORD",
+    "APP_URL",
+    "APP_NAME",
+    "PORT"
+  ],
+  "externalServices": [
+    {
+      "name": "Firebase Auth & Firestore",
+      "purpose": "Authentication, sessions, user files, profiles, published apps, Android apps, payment UTRs",
+      "configLocation": "firebase-applet-config.json, firebase-blueprint.json, firestore.rules, src/firebase.ts"
+    },
+    {
+      "name": "Cloud SQL (PostgreSQL + Drizzle ORM)",
+      "purpose": "Relational user, created_apps, and chat_sessions storage",
+      "configLocation": "src/db/schema.ts, src/db/index.ts, src/db/drizzle.config.ts, src/db/users.ts"
+    },
+    {
+      "name": "Vercel PHP Payment Gateway",
+      "purpose": "PhonePe & UTR payment processing (https://mi-payment.vercel.app/payment.php)",
+      "configLocation": "server.ts (/api/phonepe/live-gateway, /api/verify-utr)"
+    },
+    {
+      "name": "Google Gemini & Sarvam AI & Resend & Tripo3D",
+      "purpose": "AI generation, Indian TTS voice engine, OTP email dispatch, 3D GLB generation",
+      "configLocation": "server.ts, src/App.tsx (.env secrets required)"
+    }
+  ]
+}

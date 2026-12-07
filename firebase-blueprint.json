@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "Session": {
+      "title": "Chat Session",
+      "description": "A user chat conversation session with messages",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Session ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Session title",
+          "maxLength": 300
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner user ID"
+        },
+        "messages": {
+          "type": "array",
+          "description": "List of chat messages"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "userId"
+      ]
+    },
+    "UserFile": {
+      "title": "User File / Code Snippet",
+      "description": "Saved code file or notes in QuickEdit",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "File ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "File name",
+          "maxLength": 255
+        },
+        "content": {
+          "type": "string",
+          "description": "File text content"
+        },
+        "language": {
+          "type": "string",
+          "description": "Language format"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner user ID"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "userId"
+      ]
+    },
+    "UserProfile": {
+      "title": "User Profile Settings",
+      "description": "Preferences and settings for a user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User ID"
+        },
+        "appLanguage": {
+          "type": "string",
+          "description": "Selected language"
+        },
+        "appVoice": {
+          "type": "string",
+          "description": "Selected voice"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId"
+      ]
+    },
+    "PublishedApp": {
+      "title": "Published Web Application",
+      "description": "Web apps published to public domain links",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "App ID / slug"
+        },
+        "slug": {
+          "type": "string",
+          "description": "Custom slug / URL path"
+        },
+        "title": {
+          "type": "string",
+          "description": "App title"
+        },
+        "description": {
+          "type": "string",
+          "description": "App description"
+        },
+        "author": {
+          "type": "string",
+          "description": "Author name"
+        },
+        "code": {
+          "type": "string",
+          "description": "Full single-file code / HTML bundle"
+        },
+        "status": {
+          "type": "string",
+          "description": "Deployment status"
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "code"
+      ]
+    },
+    "CreatedAndroidApp": {
+      "title": "Created Android App",
+      "description": "User created Android webview app project with configuration",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique app ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "App Name"
+        },
+        "url": {
+          "type": "string",
+          "description": "Target Web URL"
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Android Package Name"
+        },
+        "version": {
+          "type": "string",
+          "description": "App Version"
+        },
+        "icon": {
+          "type": "string",
+          "description": "App Icon URL or Base64"
+        },
+        "themeColor": {
+          "type": "string",
+          "description": "Theme & Status Bar Color"
+        },
+        "enablePullToRefresh": {
+          "type": "boolean"
+        },
+        "enableCamera": {
+          "type": "boolean"
+        },
+        "enableGeolocation": {
+          "type": "boolean"
+        },
+        "enableOfflineScreen": {
+          "type": "boolean"
+        },
+        "customScheme": {
+          "type": "string"
+        },
+        "customLogoBase64": {
+          "type": "string",
+          "description": "User uploaded custom logo Base64 data or URL"
+        },
+        "customSplashImageBase64": {
+          "type": "string",
+          "description": "User uploaded splash screen image Base64 data or URL"
+        },
+        "enableSplashScreen": {
+          "type": "boolean",
+          "description": "Whether to display splash screen on launch"
+        },
+        "splashDurationSeconds": {
+          "type": "number",
+          "description": "Splash duration in seconds"
+        },
+        "customOfflineTitle": {
+          "type": "string"
+        },
+        "customOfflineMessage": {
+          "type": "string"
+        },
+        "customPages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "url",
+        "packageName"
+      ]
+    },
+    "PaymentUTR": {
+      "title": "Payment UTR Record",
+      "description": "Payment UTR tracking for real-time Telegram approval",
+      "type": "object",
+      "properties": {
+        "utr": {
+          "type": "string",
+          "description": "12-digit UTR transaction reference number",
+          "pattern": "^[0-9]{12}$"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Payment amount in INR"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name"
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Customer phone number"
+        },
+        "status": {
+          "type": "string",
+          "description": "Approval status (pending, approved, rejected, active)"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rejectedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "description": "Admin notes or payment details"
+        }
+      },
+      "required": [
+        "utr",
+        "status"
+      ]
+    }
+  },
+  "firestore": {
+    "/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/Session"
+      },
+      "description": "Chat sessions collection"
+    },
+    "/user_files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/UserFile"
+      },
+      "description": "Saved user files collection"
+    },
+    "/user_profiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profiles collection"
+    },
+    "/published_apps/{appId}": {
+      "schema": {
+        "$ref": "#/entities/PublishedApp"
+      },
+      "description": "Published web applications collection"
+    },
+    "/created_android_apps/{appId}": {
+      "schema": {
+        "$ref": "#/entities/CreatedAndroidApp"
+      },
+      "description": "User created Android applications collection"
+    },
+    "/payment_utrs/{utrId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentUTR"
+      },
+      "description": "Payment UTR real-time status collection for Telegram admin approvals"
+    }
+  }
+}
