@@ -356,11 +356,10 @@ Rules for Prompt Engineering:
   const SARVAM_MALE_SPEAKERS = ['aditya', 'rahul', 'amit', 'kabir', 'rohan', 'dev', 'shubh', 'varun'];
 
   // High-availability speech synthesis fallback (Google Speech audio stream)
-  async function generateFallbackTTSAudio(text: string): Promise<{ audio: string; sampleRate: number; mimeType: string; format: 'mp3' } | null> {
+  async function generateFallbackTTSAudio(text: string, language: string = 'Hindi'): Promise<{ audio: string; sampleRate: number; mimeType: string; format: 'mp3' } | null> {
     try {
       const hasHindiDevanagari = /[\u0900-\u097F]/.test(text);
-      const hasHinglish = /\b(hai|hain|mein|me|ka|ki|ke|ko|se|karo|karna|karen|karein|chahiye|banao|namaste|aap|tum|mera|meri|kya|yeh|ye|woh|wo|aur|shabdon|dikh|rahi|raha|rahe|karte|kar|sakte|sakate|mukhya|aazma|naam|khol|bataiye|madad|bhai|kaise|kuch|nahi|nahin|sunte|boliye|aawaz|aawaj|bol|dost|yahan|yaha|wahan|waha|sabse)\b/i.test(text);
-      const lang = (hasHindiDevanagari || hasHinglish) ? 'hi' : 'en';
+      const lang = language.toLowerCase() === 'english' ? 'en' : 'hi';
 
       const sentences = text.match(/[^.!?\n,]+[.!?\n,]+|[^.!?\n,]+$/g) || [text];
       const chunks: string[] = [];
@@ -412,7 +411,7 @@ Rules for Prompt Engineering:
   }
 
   // Sarvam AI Text-to-Speech Engine (Bulbul v3 - Natural Indian Voice)
-  async function generateSarvamTTSAudio(text: string, speaker: string = 'simran', customKey?: string): Promise<{ audio: string; sampleRate: number; mimeType: string; format: 'mp3'; voice: string; gender: string; studio: boolean } | null> {
+  async function generateSarvamTTSAudio(text: string, speaker: string = 'simran', customKey?: string, language: string = 'Hindi'): Promise<{ audio: string; sampleRate: number; mimeType: string; format: 'mp3'; voice: string; gender: string; studio: boolean } | null> {
     const apiKey = (customKey || process.env.SARVAM_API_KEY || '').trim();
     if (!apiKey) {
       console.warn('[Sarvam TTS] SARVAM_API_KEY is not configured');
@@ -431,7 +430,7 @@ Rules for Prompt Engineering:
         },
         body: JSON.stringify({
           text: text.slice(0, 1000),
-          target_language_code: 'hi-IN',
+          target_language_code: language.toLowerCase() === 'english' ? 'en-IN' : 'hi-IN',
           speaker: validSpeaker,
           model: 'bulbul:v3',
           output_audio_codec: 'mp3',
@@ -471,7 +470,7 @@ Rules for Prompt Engineering:
     let cleanText = '';
     let selectedVoice = 'simran';
     try {
-      const { text, voice = 'simran' } = req.body || {};
+      const { text, voice = 'simran', language = 'Hindi' } = req.body || {};
       if (!text || typeof text !== 'string' || !text.trim()) {
         return res.status(400).json({ error: 'Text is required for TTS' });
       }
@@ -494,7 +493,8 @@ Rules for Prompt Engineering:
       }
 
       const promptText = cleanText.length > 1000 ? cleanText.slice(0, 1000) + '...' : cleanText;
-      const cacheKey = `sarvam:${selectedVoice}:${promptText}`;
+      const selectedLanguage = ['Hindi', 'Hinglish', 'English'].includes(language) ? language : 'Hindi';
+      const cacheKey = `sarvam:${selectedLanguage}:${selectedVoice}:${promptText}`;
 
       // Check in-memory cache first
       const cached = ttsAudioCache.get(cacheKey);
@@ -505,7 +505,7 @@ Rules for Prompt Engineering:
       const customKey = (req.headers['x-sarvam-api-key'] as string) || (req.headers['x-custom-api-key'] as string);
 
       // 1. Primary: Sarvam AI Bulbul v3 TTS
-      const sarvamAudio = await generateSarvamTTSAudio(promptText, selectedVoice, customKey);
+      const sarvamAudio = await generateSarvamTTSAudio(promptText, selectedVoice, customKey, selectedLanguage);
       if (sarvamAudio) {
         if (ttsAudioCache.size > 200) ttsAudioCache.clear();
         ttsAudioCache.set(cacheKey, sarvamAudio);
@@ -513,7 +513,7 @@ Rules for Prompt Engineering:
       }
 
       // 2. Seamless fallback if Sarvam is temporarily unreachable
-      const fallbackResult = await generateFallbackTTSAudio(promptText);
+      const fallbackResult = await generateFallbackTTSAudio(promptText, selectedLanguage);
       if (fallbackResult) {
         const payload = {
           audio: fallbackResult.audio,
@@ -553,6 +553,7 @@ Rules for Prompt Engineering:
     try {
       const text = (req.query.text as string) || '';
       const voice = ((req.query.voice as string) || 'simran').toLowerCase();
+      const language = (req.query.language as string) || 'Hindi';
       if (!text || !text.trim()) {
         return res.status(400).json({ error: 'Text is required for TTS' });
       }
@@ -569,21 +570,22 @@ Rules for Prompt Engineering:
         .trim();
 
       const promptText = cleanText.length > 1000 ? cleanText.slice(0, 1000) + '...' : cleanText;
-      const cacheKey = `sarvam:${selectedVoice}:${promptText}`;
+      const selectedLanguage = ['Hindi', 'Hinglish', 'English'].includes(language) ? language : 'Hindi';
+      const cacheKey = `sarvam:${selectedLanguage}:${selectedVoice}:${promptText}`;
 
       const cached = ttsAudioCache.get(cacheKey);
       if (cached) {
         return res.json(cached);
       }
 
-      const sarvamAudio = await generateSarvamTTSAudio(promptText, selectedVoice);
+      const sarvamAudio = await generateSarvamTTSAudio(promptText, selectedVoice, undefined, selectedLanguage);
       if (sarvamAudio) {
         if (ttsAudioCache.size > 200) ttsAudioCache.clear();
         ttsAudioCache.set(cacheKey, sarvamAudio);
         return res.json(sarvamAudio);
       }
 
-      const fallbackResult = await generateFallbackTTSAudio(promptText);
+      const fallbackResult = await generateFallbackTTSAudio(promptText, selectedLanguage);
       if (fallbackResult) {
         const payload = {
           audio: fallbackResult.audio,
@@ -817,53 +819,42 @@ Rules for Prompt Engineering:
         ...FREE_TIER_MODELS.filter(model => model !== requestedModel)
       ];
 
-      const systemInstruction = req.body.systemInstruction || undefined;
-      const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      const selectedLanguage = ['Hindi', 'Hinglish', 'English'].includes(req.body.language) ? req.body.language : 'Hindi';
+      const languageRule = selectedLanguage === 'Hindi'
+        ? 'Reply only in fluent, natural Hindi written in Devanagari script.'
+        : selectedLanguage === 'Hinglish'
+          ? 'Reply in natural Hinglish: conversational Hindi mixed with common English words, written in Roman script.'
+          : 'Reply only in clear, natural English.';
+      const suppliedInstruction = typeof req.body.systemInstruction === 'string' ? req.body.systemInstruction : '';
+      const systemInstruction = languageRule + ' Do not change the selected language unless the user explicitly asks. ' + suppliedInstruction;
 
       let lastError: any = null;
       let responseText = '';
       let successfulModel = '';
       let fallbackOccurred = false;
 
-      // Continuous cascading failover through all models with retry
-      for (let cycle = 0; cycle < 2; cycle++) {
-        for (let idx = 0; idx < modelCandidates.length; idx++) {
-          const modelToUse = modelCandidates[idx];
-          try {
-            console.log(`[AI Model Router] Querying ${modelToUse} (Attempt ${cycle + 1})`);
-            const response = await ai.models.generateContent({
-              model: modelToUse,
-              contents: contents,
-              config: {
-                systemInstruction
-              }
-            });
-            responseText = response.text || '';
-            if (responseText && responseText.trim()) {
-              successfulModel = modelToUse;
-              fallbackOccurred = (idx > 0);
-              lastError = null;
-              if (fallbackOccurred) {
-                console.log(`[AI Model Router] Responded via fallback model: ${modelToUse}`);
-              }
-              break;
-            }
-          } catch (err: any) {
-            const errMsg = String(err?.message || err);
-            const isLimitOrDemand = err?.status === 429 || err?.status === 503 || 
-                                   errMsg.includes('429') || errMsg.includes('503') ||
-                                   errMsg.includes('RESOURCE_EXHAUSTED') || errMsg.includes('quota') ||
-                                   errMsg.includes('high demand');
-                                   
-            console.log(`[AI Model Router] ${modelToUse} ${isLimitOrDemand ? 'busy/high demand' : 'status'}. Switching smoothly to next model...`);
-            lastError = err;
-            if (isLimitOrDemand) {
-              await sleep(200);
-            }
+      // One fast pass: selected free model, then the other free model only if needed.
+      for (let idx = 0; idx < modelCandidates.length; idx++) {
+        const modelToUse = modelCandidates[idx];
+        try {
+          console.log('[AI Model Router] Querying ' + modelToUse);
+          const response = await ai.models.generateContent({
+            model: modelToUse,
+            contents: contents,
+            config: { systemInstruction }
+          });
+          responseText = response.text || '';
+          if (responseText.trim()) {
+            successfulModel = modelToUse;
+            fallbackOccurred = idx > 0;
+            lastError = null;
+            if (fallbackOccurred) console.log('[AI Model Router] Responded via fallback model: ' + modelToUse);
+            break;
           }
+        } catch (err: any) {
+          lastError = err;
+          console.log('[AI Model Router] ' + modelToUse + ' failed; trying the other free model.');
         }
-        if (responseText && responseText.trim()) break;
-        await sleep(350);
       }
 
       if (!responseText || !responseText.trim()) {
