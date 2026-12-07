@@ -36,15 +36,15 @@ async function startServer() {
 
   app.use('/api/builder', requireAuth, async (req: AuthRequest, res) => {
     try {
-      const baseUrl = (process.env.MY_APP_BUILDER_API_URL || 'https://my-app-builder-82nd.onrender.com').replace(/\\/+$/, '');
-      const incoming = req.originalUrl.replace(/^\\/api\\/builder(?=\\/|\\?)/, '') || '/';
+      const baseUrl = (process.env.MY_APP_BUILDER_API_URL || 'https://my-app-builder-82nd.onrender.com').replace(/\/+$/, '');
+      const incoming = req.originalUrl.replace(/^\/api\/builder(?=\/|\?)/, '') || '/';
       const mappings: Array<[RegExp, string]> = [
-        [/^\\/upload-image(?=\\?|$)/, '/api/upload-image'],
-        [/^\\/releases(?=\\?|$)/, '/api/releases'],
-        [/^\\/build-status(?=\\/|\\?|$)/, '/api/build-status'],
-        [/^\\/apps(?=\\/|\\?|$)/, '/api/apps'],
-        [/^\\/build(?=\\?|$)/, '/api/build'],
-        [/^\\/delete-app(?=\\/|\\?|$)/, '/delete-app']
+        [/^\/upload-image(?=\?|$)/, '/api/upload-image'],
+        [/^\/releases(?=\?|$)/, '/api/releases'],
+        [/^\/build-status(?=\/|\?|$)/, '/api/build-status'],
+        [/^\/apps(?=\/|\?|$)/, '/api/apps'],
+        [/^\/build(?=\?|$)/, '/api/build'],
+        [/^\/delete-app(?=\/|\?|$)/, '/delete-app']
       ];
       let upstreamPath = incoming;
       for (const [pattern, replacement] of mappings) {
