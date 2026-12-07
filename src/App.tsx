@@ -4945,6 +4945,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
             signal: abortControllerRef.current.signal,
             body: JSON.stringify({ 
               message: enrichedPrompt,
+              language: appLanguage,
               systemInstruction: systemInstructionContent,
               history: activeSession.messages.slice(-15).map(m => {
                 // Include grounding/media indicators in history so the model remembers them without embedding huge base64
