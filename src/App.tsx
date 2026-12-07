@@ -5626,15 +5626,11 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                     setIsGoogleAuthModalOpen(true);
                     return;
                   }
-                  const builderTab = window.open('about:blank', '_blank');
                   try {
-                    const idToken = await firebaseUser.getIdToken();
-                    const builderUrl = 'https://my-app-builder-82nd.onrender.com/';
-                    if (builderTab) builderTab.location.href = builderUrl + '#mi_token=' + encodeURIComponent(idToken);
-                    else window.location.href = builderUrl + '#mi_token=' + encodeURIComponent(idToken);
+                    const idToken = await firebaseUser.getIdToken(true);
+                    window.location.href = 'https://my-app-builder-82nd.onrender.com/#mi_token=' + encodeURIComponent(idToken);
                   } catch (error) {
-                    builderTab?.close();
-                    triggerQeToast('Google account verify nahi ho saka. Dobara sign in karein.');
+                    triggerQeToast('Google account verify nahi ho saka. Dobara Google sign in karein.');
                   }
                 }}
                 className="w-full px-3 py-3 rounded-xl bg-gradient-to-r from-[#102b49] to-[#0b1b30] hover:from-[#173b60] hover:to-[#102b49] border border-[#31516f] hover:border-emerald-400/60 text-white flex items-center justify-center gap-2 text-sm font-bold shadow-lg transition-all cursor-pointer active:scale-[0.98]"
