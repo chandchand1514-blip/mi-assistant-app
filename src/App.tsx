@@ -3178,38 +3178,27 @@ Showing lines 1 to 200
         return;
       }
 
-      const response = await fetch('/api/tts', {
+      const response = await fetch('/api/teacher-tts', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          text: cleanText,
-          voice: targetVoice
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText })
       });
 
       const data = await response.json().catch(() => ({}));
       if (activeAudioSessionRef.current !== sessionToken) return;
+      if (!response.ok || !data?.success || !data?.audioBase64) {
+        throw new Error(data?.error || 'AI Teacher voice abhi available nahi hai.');
+      }
 
       let audioBuffer: AudioBuffer | null = null;
-
-      if (data && data.audio) {
-        try {
-          if (data.format === 'mp3') {
-            const binaryString = window.atob(data.audio);
-            const len = binaryString.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) {
-              bytes[i] = binaryString.charCodeAt(i);
-            }
-            audioBuffer = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
-          } else {
-            audioBuffer = decodeLinearPCM16(audioCtx, data.audio, data.sampleRate || 24000);
-          }
-        } catch (decodeErr) {
-          console.warn('[Audio] WebAudio decoding fallback:', decodeErr);
-        }
+      try {
+        const binaryString = window.atob(data.audioBase64);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+        audioBuffer = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+      } catch (decodeErr) {
+        console.warn('[Teacher TTS] Audio decoding failed:', decodeErr);
+        throw new Error('Teacher voice audio play nahi ho saka.');
       }
 
       if (activeAudioSessionRef.current !== sessionToken) return;
@@ -3217,16 +3206,6 @@ Showing lines 1 to 200
       if (audioBuffer) {
         const source = audioCtx.createBufferSource();
         source.buffer = audioBuffer;
-
-        const isMaleTarget = ['aditya', 'rahul', 'amit', 'kabir', 'rohan', 'dev', 'shubh', 'varun'].includes(targetVoice);
-        const isFallback = data.format === 'mp3' || data.fallback || !data.studio;
-
-        if (isFallback) {
-          const detuneVal = typeof data.pitchDetune === 'number'
-            ? data.pitchDetune
-            : 0;
-          source.detune.value = detuneVal;
-        }
 
         let lastNode: AudioNode = source;
 
@@ -3250,14 +3229,13 @@ Showing lines 1 to 200
 
         source.start(0);
       } else {
-        // Fallback to browser speech if audio could not be synthesized
-        speakInstantBrowserSpeech(cleanText, messageId, sessionToken, targetVoice);
+        throw new Error('AI Teacher voice se audio generate nahi hua.');
       }
     } catch (err: any) {
-      console.warn('TTS fetch/playback notice:', err?.message || err);
+      console.warn('[Teacher TTS] Playback failed:', err?.message || err);
       if (activeAudioSessionRef.current === sessionToken) {
-        // Fallback to browser speech on network error
-        speakInstantBrowserSpeech(cleanText, messageId, sessionToken, targetVoice);
+        setSpeakingMessageId(null);
+        setIsWebAudioSpeaking(false);
       }
     }
   };
