@@ -7,6 +7,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Supabase configuration missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.');
 }
 
+let cachedGoogleAccessToken: string | null = null;
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
@@ -64,6 +66,10 @@ export async function logoutUser() {
 }
 
 export const onSupabaseAuthStateChange = supabase.auth.onAuthStateChange;
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session?.provider_token) cachedGoogleAccessToken = session.provider_token;
+});
 
 
 export type SupabaseAppUser = {
@@ -235,4 +241,64 @@ export const isFirestoreQuotaExceeded = false;
 export enum OperationType { CREATE='create', UPDATE='update', DELETE='delete', LIST='list', GET='get', WRITE='write' }
 export function handleFirestoreError(error: unknown, _operation: OperationType, path: string) {
   console.warn('Supabase data operation failed:', path, error);
+}
+
+ 
+// Optional Google Workspace OAuth used by the Chat and Slides integrations.
+export function getCachedAccessToken(): string | null {
+  return cachedGoogleAccessToken;
+}
+
+export async function loginWithGoogle() {
+  const { data: current } = await supabase.auth.getSession();
+  const existingToken = current.session?.provider_token || cachedGoogleAccessToken;
+  if (existingToken) {
+    cachedGoogleAccessToken = existingToken;
+    return {
+      user: mapSupabaseUser(current.session?.user || null, current.session?.access_token),
+      accessToken: existingToken,
+    };
+  }
+
+  const scopes = [
+    'https://www.googleapis.com/auth/chat.spaces.readonly',
+    'https://www.googleapis.com/auth/chat.messages.readonly',
+    'https://www.googleapis.com/auth/chat.messages',
+    'https://www.googleapis.com/auth/chat.messages.create',
+    'https://www.googleapis.com/auth/drive.file',
+    'https://www.googleapis.com/auth/presentations',
+    'https://www.googleapis.com/auth/spreadsheets',
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.send',
+    'https://www.googleapis.com/auth/gmail.compose',
+    'https://www.googleapis.com/auth/gmail.modify',
+  ].join(' ');
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin,
+      scopes,
+      queryParams: { prompt: 'consent select_account', access_type: 'offline' },
+    },
+  });
+  if (error) throw error;
+  return { user: null, accessToken: null, redirecting: true, url: data.url };
+}
+
+export async function updateUserProfileNameAndPhoto(name: string, photoURL?: string) {
+  const updates: Record<string, any> = { display_name: name };
+  if (photoURL !== undefined) updates.avatar_url = photoURL;
+  const { data, error } = await supabase.auth.updateUser({ data: updates });
+  if (error) throw error;
+  const user = data.user;
+  if (user) {
+    await safeSetDoc(doc(db, 'user_profiles', user.id), {
+      uid: user.id,
+      displayName: name,
+      email: user.email || '',
+      ...(photoURL !== undefined ? { photoURL } : {}),
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+  }
+  return mapSupabaseUser(user);
 }
