@@ -3139,7 +3139,7 @@ Showing lines 1 to 200
     stopAllSpeech();
   }, [activeSessionId]);
 
-  const toggleSpeak = async (messageId: string, rawText: string, voiceOverride?: string) => {
+  const toggleSpeak = async (messageId: string, rawText: string, voiceOverride?: string, useTeacherVoice: boolean = false) => {
     // If currently speaking this message, toggle off immediately
     if (speakingMessageId === messageId) {
       stopAllSpeech();
@@ -3178,27 +3178,38 @@ Showing lines 1 to 200
         return;
       }
 
-      const response = await fetch('/api/teacher-tts', {
+      const response = await fetch(useTeacherVoice ? '/api/teacher-tts' : '/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: cleanText })
+        body: JSON.stringify(useTeacherVoice ? { text: cleanText } : { text: cleanText, voice: targetVoice })
       });
 
       const data = await response.json().catch(() => ({}));
       if (activeAudioSessionRef.current !== sessionToken) return;
-      if (!response.ok || !data?.success || !data?.audioBase64) {
+      if (useTeacherVoice && (!response.ok || !data?.success || !data?.audioBase64)) {
         throw new Error(data?.error || 'AI Teacher voice abhi available nahi hai.');
       }
 
       let audioBuffer: AudioBuffer | null = null;
       try {
-        const binaryString = window.atob(data.audioBase64);
-        const bytes = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-        audioBuffer = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+        if (useTeacherVoice) {
+          const binaryString = window.atob(data.audioBase64);
+          const bytes = new Uint8Array(binaryString.length);
+          for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+          audioBuffer = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+        } else if (data && data.audio) {
+          if (data.format === 'mp3') {
+            const binaryString = window.atob(data.audio);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+            audioBuffer = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+          } else {
+            audioBuffer = decodeLinearPCM16(audioCtx, data.audio, data.sampleRate || 24000);
+          }
+        }
       } catch (decodeErr) {
-        console.warn('[Teacher TTS] Audio decoding failed:', decodeErr);
-        throw new Error('Teacher voice audio play nahi ho saka.');
+        console.warn('[Audio] WebAudio decoding fallback:', decodeErr);
+        if (useTeacherVoice) throw new Error('Teacher voice audio play nahi ho saka.');
       }
 
       if (activeAudioSessionRef.current !== sessionToken) return;
@@ -3206,6 +3217,11 @@ Showing lines 1 to 200
       if (audioBuffer) {
         const source = audioCtx.createBufferSource();
         source.buffer = audioBuffer;
+
+        if (!useTeacherVoice) {
+          const isFallback = data.format === 'mp3' || data.fallback || !data.studio;
+          if (isFallback) source.detune.value = typeof data.pitchDetune === 'number' ? data.pitchDetune : 0;
+        }
 
         let lastNode: AudioNode = source;
 
@@ -3228,14 +3244,20 @@ Showing lines 1 to 200
         };
 
         source.start(0);
-      } else {
+      } else if (useTeacherVoice) {
         throw new Error('AI Teacher voice se audio generate nahi hua.');
+      } else {
+        speakInstantBrowserSpeech(cleanText, messageId, sessionToken, targetVoice);
       }
     } catch (err: any) {
-      console.warn('[Teacher TTS] Playback failed:', err?.message || err);
+      console.warn(useTeacherVoice ? '[Teacher TTS] Playback failed:' : 'TTS fetch/playback notice:', err?.message || err);
       if (activeAudioSessionRef.current === sessionToken) {
-        setSpeakingMessageId(null);
-        setIsWebAudioSpeaking(false);
+        if (useTeacherVoice) {
+          setSpeakingMessageId(null);
+          setIsWebAudioSpeaking(false);
+        } else {
+          speakInstantBrowserSpeech(cleanText, messageId, sessionToken, targetVoice);
+        }
       }
     }
   };
@@ -6401,7 +6423,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleSpeak(msg.id, msg.content);
+                            toggleSpeak(msg.id, msg.content, undefined, true);
                           }}
                           className="p-1 rounded-md transition-all flex items-center justify-center cursor-pointer active:scale-90 bg-transparent border-none text-slate-400 hover:text-cyan-300"
                           title={speakingMessageId === msg.id ? "Stop audio" : "Read aloud"}
