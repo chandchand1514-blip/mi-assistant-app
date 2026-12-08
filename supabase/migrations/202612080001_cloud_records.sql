@@ -41,3 +41,5 @@ begin
   alter publication supabase_realtime add table public.cloud_records;
 exception when duplicate_object then null;
 end $$;
+
+grant select, insert, update, delete on public.cloud_records to authenticated;
