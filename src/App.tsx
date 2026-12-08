@@ -347,34 +347,18 @@ export default function App() {
         const userPhoto = searchParams.get('photo') || hashParams?.get('photo') || '';
         const authSuccess = searchParams.get('auth_success') || hashParams?.get('auth_success');
 
-        if (token) {
-          // If it's a Google ID Token (JWT), sign in with Firebase/local credentials
-          if (token.startsWith('ey') && token.includes('.')) {
-            signInWithGoogleCredential(token).catch((err) => {
-              console.warn("Background Firebase token sync note:", err);
-            });
-          }
-
-          const authUser = {
-            uid: 'uid_' + (token.length > 12 ? token.substring(0, 12) : token),
-            displayName: userName || (userEmail ? userEmail.split('@')[0] : 'Google User'),
-            email: userEmail || 'user@app.com',
-            photoURL: userPhoto || '',
-            token: token,
-          };
-          localStorage.setItem('auth_token', token);
-          localStorage.setItem('google_id_token', token);
-          localStorage.setItem('local_custom_auth_user', JSON.stringify(authUser));
-          if (authUser.displayName) localStorage.setItem('user_profile_name', authUser.displayName);
-          if (authUser.email) localStorage.setItem('user_profile_email', authUser.email);
-          if (authUser.photoURL) localStorage.setItem('user_profile_photo', authUser.photoURL);
-
-          window.dispatchEvent(new CustomEvent('local_auth_changed', { detail: authUser }));
-          triggerQeToast(`✓ Welcome, ${authUser.displayName}!`);
-
-          // Clean URL parameters without reloading
-          const cleanUrl = window.location.pathname;
-          window.history.replaceState({}, document.title, cleanUrl);
+        if (token && token.startsWith('ey') && token.includes('.')) {
+          // Exchange the Google ID token for a real Supabase session; never create a local/fake account.
+          signInWithGoogleCredential(token).then((result) => {
+            if (result?.user) {
+              triggerQeToast(`✓ Welcome, ${result.user.displayName || 'Google User'}!`);
+            }
+          }).catch((err) => {
+            console.warn('Supabase Google token exchange failed:', err);
+            setAuthError('Google account verify nahi ho saka. Dobara sign in karein.');
+          }).finally(() => {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          });
         } else if (authSuccess) {
           triggerQeToast(`✓ Welcome! Logged in successfully.`);
           const cleanUrl = window.location.pathname;
@@ -549,7 +533,7 @@ export default function App() {
       if (googleObj?.accounts?.id) {
         try {
           googleObj.accounts.id.initialize({
-            client_id: "294841953052-2dp39acqcigr8n6p4trt639trcs35q08.apps.googleusercontent.com",
+            client_id: "13030786703-ur86eq1voqe6kh07t18edp13b79bgjng.apps.googleusercontent.com",
             ux_mode: 'popup',
             callback: async (response: any) => {
               if (response?.credential) {
@@ -792,7 +776,7 @@ export default function App() {
       try {
         finalUrl = await getGoogleAuthUrl();
       } catch {
-        finalUrl = 'https://fluted-voyager-004qf.firebaseapp.com/__/auth/handler';
+        finalUrl = 'https://whlymeiqtszldzjetcxn.supabase.co/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(window.location.origin);
       }
     }
 
