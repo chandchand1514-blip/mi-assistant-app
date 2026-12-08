@@ -483,106 +483,8 @@ export default function App() {
     };
   }, [UNAUTHENTICATED_SESSION]);
 
-  // Google Identity Services (GSI) One-Tap / Button Renderer & URL Token Interceptor
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // 1. Check URL parameters for auth_token (returned from OAuth redirect or external browser)
-    try {
-      const urlParams = new URLSearchParams(window.location.search);
-      const tokenFromQuery = urlParams.get('auth_token') || urlParams.get('id_token');
-      if (tokenFromQuery) {
-        setAuthLoading(true);
-        signInWithGoogleCredential(tokenFromQuery).then((res) => {
-          if (res?.user) {
-            setIsGoogleAuthModalOpen(false);
-            triggerQeToast(`✓ Welcome, ${res.user.displayName || 'Google User'}!`);
-            // Clean URL query
-            window.history.replaceState({}, document.title, window.location.pathname);
-          }
-        }).catch(err => {
-          console.warn("URL token auth warning:", err);
-        }).finally(() => {
-          setAuthLoading(false);
-        });
-      }
-    } catch {}
-
-    // 2. Listen to postMessage from popup OAuth window
-    const handleOAuthMessage = (event: MessageEvent) => {
-      if (event.data && event.data.type === 'GSI_CREDENTIAL_RESPONSE' && event.data.credential) {
-        setAuthLoading(true);
-        setAuthError(null);
-        signInWithGoogleCredential(event.data.credential).then((res) => {
-          if (res?.user) {
-            setIsGoogleAuthModalOpen(false);
-            triggerQeToast(`✓ Welcome, ${res.user.displayName || 'Google User'}!`);
-          }
-        }).catch((err) => {
-          console.error("Popup credential error:", err);
-          setAuthError("Google Sign-In verify nahi ho saka.");
-        }).finally(() => {
-          setAuthLoading(false);
-        });
-      }
-    };
-    window.addEventListener('message', handleOAuthMessage);
-
-    const initGsi = () => {
-      const googleObj = (window as any).google;
-      if (googleObj?.accounts?.id) {
-        try {
-          googleObj.accounts.id.initialize({
-            client_id: "13030786703-ur86eq1voqe6kh07t18edp13b79bgjng.apps.googleusercontent.com",
-            ux_mode: 'popup',
-            callback: async (response: any) => {
-              if (response?.credential) {
-                setAuthLoading(true);
-                setAuthError(null);
-                try {
-                  const res = await signInWithGoogleCredential(response.credential);
-                  if (res?.user) {
-                    setIsGoogleAuthModalOpen(false);
-                    triggerQeToast(`✓ Welcome, ${res.user.displayName || 'Google User'}!`);
-                  }
-                } catch (err: any) {
-                  console.error("GSI sign in error:", err);
-                  setAuthError("Google Sign-In verify nahi ho saka. Kripya punah prayas karein.");
-                } finally {
-                  setAuthLoading(false);
-                }
-              }
-            },
-            auto_select: false,
-            cancel_on_tap_outside: true,
-          });
-
-          const btnContainer = document.getElementById('google-gsi-btn-container');
-          if (btnContainer) {
-            btnContainer.innerHTML = '';
-            googleObj.accounts.id.renderButton(btnContainer, {
-              theme: 'outline',
-              size: 'large',
-              type: 'standard',
-              text: 'continue_with',
-              shape: 'pill',
-              logo_alignment: 'left',
-              width: '100%',
-            });
-          }
-        } catch (e) {
-          console.warn("GSI init warning:", e);
-        }
-      }
-    };
-
-    initGsi();
-    const timer = setTimeout(initGsi, 600);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('message', handleOAuthMessage);
-    };
-  }, [isGoogleAuthModalOpen, authModeTab]);
+  // Google account selection and sign-up use Supabase OAuth redirect only.
+  // The legacy Google Identity Services popup caused origin_mismatch on this domain.
 
   // Sync sessions from Supabase database per user when authenticated
   useEffect(() => {
@@ -10494,7 +10396,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             }
                           } catch (err: any) {
                             console.error("Google login error:", err);
-                            setAuthError("Google account chooser nahi khul saka. Browser mein pop-ups/redirects allow karke dobara try karein.");
+                            setAuthError(err?.message ? `Google sign-in failed: ${err.message}` : "Google account chooser nahi khul saka. Dobara try karein.");
                           } finally {
                             setAuthLoading(false);
                           }
@@ -10514,10 +10416,6 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         <span>{authLoading ? 'Signing in...' : 'Continue with Google'}</span>
                       </button>
 
-                      {/* Official Google Identity Services Button Container */}
-                      <div className="space-y-1">
-                        <div id="google-gsi-btn-container" className="w-full min-h-[40px] flex items-center justify-center rounded-xl overflow-hidden"></div>
-                      </div>
                     </div>
                   )}
                 </div>
