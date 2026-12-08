@@ -618,15 +618,36 @@ Rules for Prompt Engineering:
       }
 
       // 2. Seamless fallback if Sarvam is temporarily unreachable
-      return res.status(503).json({
-        success: false,
-        error: 'Jarvis AI voice service unavailable. Render mein SARVAM_API_KEY configure karna zaroori hai.'
+      const fallbackResult = await generateFallbackTTSAudio(promptText, selectedLanguage);
+      if (fallbackResult) {
+        const payload = {
+          audio: fallbackResult.audio,
+          sampleRate: 24000,
+          mimeType: fallbackResult.mimeType,
+          format: fallbackResult.format,
+          voice: selectedVoice,
+          gender: isMale ? 'male' : 'female',
+          fallback: true,
+        };
+        if (ttsAudioCache.size > 200) ttsAudioCache.clear();
+        ttsAudioCache.set(cacheKey, payload);
+        return res.json(payload);
+      }
+
+      return res.json({
+        fallback: 'browser',
+        text: promptText,
+        voice: selectedVoice,
+        gender: isMale ? 'male' : 'female',
       });
-    } catch (error: any) {
-      console.error('[Jarvis TTS] Generation failed:', error?.message || error);
-      return res.status(502).json({
-        success: false,
-        error: 'Jarvis AI voice generate nahi ho saki. Kripya thodi der baad dobara try karein.'
+    } catch {
+      const isMaleCatch = SARVAM_MALE_SPEAKERS.includes(selectedVoice);
+      return res.json({
+        fallback: 'browser',
+        text: cleanText || 'Playback ready',
+        voice: selectedVoice,
+        gender: isMaleCatch ? 'male' : 'female',
+        pitchDetune: 0,
       });
     }
   });
@@ -669,15 +690,36 @@ Rules for Prompt Engineering:
         return res.json(sarvamAudio);
       }
 
-      return res.status(503).json({
-        success: false,
-        error: 'Jarvis AI voice service unavailable. Render mein SARVAM_API_KEY configure karna zaroori hai.'
+      const fallbackResult = await generateFallbackTTSAudio(promptText, selectedLanguage);
+      if (fallbackResult) {
+        const payload = {
+          audio: fallbackResult.audio,
+          sampleRate: 24000,
+          mimeType: fallbackResult.mimeType,
+          format: fallbackResult.format,
+          voice: selectedVoice,
+          gender: isMale ? 'male' : 'female',
+          fallback: true,
+        };
+        if (ttsAudioCache.size > 200) ttsAudioCache.clear();
+        ttsAudioCache.set(cacheKey, payload);
+        return res.json(payload);
+      }
+
+      return res.json({
+        fallback: 'browser',
+        text: promptText,
+        voice: selectedVoice,
+        gender: isMale ? 'male' : 'female',
       });
-    } catch (error: any) {
-      console.error('[Jarvis TTS] Generation failed:', error?.message || error);
-      return res.status(502).json({
-        success: false,
-        error: 'Jarvis AI voice generate nahi ho saki. Kripya thodi der baad dobara try karein.'
+    } catch {
+      const isMaleCatch = SARVAM_MALE_SPEAKERS.includes(selectedVoice);
+      return res.json({
+        fallback: 'browser',
+        text: cleanText || 'Playback ready',
+        voice: selectedVoice,
+        gender: isMaleCatch ? 'male' : 'female',
+        pitchDetune: 0,
       });
     }
   });
