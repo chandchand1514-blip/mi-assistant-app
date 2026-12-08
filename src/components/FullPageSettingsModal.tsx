@@ -114,6 +114,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
   const [activeTab, setActiveTab] = useState<'models' | 'voice' | 'language' | 'features' | 'account' | 'github' | 'system'>('models');
   const [searchQuery, setSearchQuery] = useState('');
   const [voiceEngineTab, setVoiceEngineTab] = useState<'all' | 'Female' | 'Male'>('all');
+  const jarvisVoices = geminiStudioVoices.filter((v: any) => ['simran', 'priya', 'aditya', 'rahul'].includes(v.id));
   const mainContentRef = useRef<HTMLElement>(null);
 
   // Auto-scroll to top whenever modal opens or tab switches
@@ -137,7 +138,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
     badge?: string;
   }> = [
     { id: 'models', label: 'AI Engines & Models', icon: Sparkles, badge: 'Active' },
-    { id: 'voice', label: 'M.i Assistant Studio Voices', icon: Volume2, badge: '24kHz' },
+    { id: 'voice', label: 'Jarvis Voice System', icon: Volume2, badge: '24kHz' },
     { id: 'language', label: 'Language & Locale', icon: Globe },
     { id: 'features', label: 'Workspace Features', icon: Sliders },
     { id: 'account', label: 'Account & Security', icon: ShieldCheck, badge: firebaseUser ? 'Synced' : 'Guest' },
@@ -370,7 +371,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                 </motion.div>
               )}
 
-              {/* TAB 2: Studio Voices & Speech */}
+              {/* TAB 2: Jarvis Voice System */}
               {activeTab === 'voice' && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -381,10 +382,10 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                     <div>
                       <h2 className="text-lg font-black text-white flex items-center gap-2">
                         <Volume2 className="w-5 h-5 text-cyan-400" />
-                        <span>M.i Assistant Studio & Neural Voices</span>
+                        <span>Jarvis Voice System</span>
                       </h2>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        High-fidelity studio speech powered by both <code className="text-cyan-300 font-mono">Gemini Studio</code> and <code className="text-emerald-300 font-mono">ChatGPT Neural</code> engines.
+                        Choose a natural male or female Jarvis voice for replies and live voice conversations.
                       </p>
                     </div>
                   </div>
@@ -403,7 +404,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                       </div>
                       <div>
                         <div className="text-xs font-bold text-white flex items-center gap-2 flex-wrap">
-                          <span>Auto Voice Output (Type karne par turant bole)</span>
+                          <span>Jarvis Auto Voice Output (Reply ko awaaz mein sunaye)</span>
                           <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase ${
                             featureVoiceEnabled
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
@@ -441,7 +442,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                           : 'bg-white/5 hover:bg-white/10 text-slate-300'
                       }`}
                     >
-                      All Sarvam Voices ({geminiStudioVoices.length})
+                      All Jarvis Voices ({jarvisVoices.length})
                     </button>
                     <button
                       type="button"
@@ -453,7 +454,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                       }`}
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>🌸 Female Voices ({geminiStudioVoices.filter((v: any) => v.gender === 'Female').length})</span>
+                      <span>🌸 Female Voices ({jarvisVoices.filter((v: any) => v.gender === 'Female').length})</span>
                     </button>
                     <button
                       type="button"
@@ -465,13 +466,13 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                       }`}
                     >
                       <Zap className="w-3.5 h-3.5" />
-                      <span>🌟 Male Voices ({geminiStudioVoices.filter((v: any) => v.gender === 'Male').length})</span>
+                      <span>🌟 Male Voices ({jarvisVoices.filter((v: any) => v.gender === 'Male').length})</span>
                     </button>
                   </div>
 
                   {/* Voice Character Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {geminiStudioVoices
+                    {jarvisVoices
                       .filter((v: any) => voiceEngineTab === 'all' || v.gender === voiceEngineTab)
                       .map((v: any) => {
                         const isSelected = appVoiceStyle === v.id;
@@ -494,7 +495,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-black text-sm text-white">{v.name}</span>
                                   <span className="text-[8.5px] font-bold px-2 py-0.5 rounded-full border bg-cyan-500/20 text-cyan-300 border-cyan-500/30">
-                                    🇮🇳 Sarvam AI Bulbul
+                                    JARVIS VOICE
                                   </span>
                                   {v.id === 'simran' && (
                                     <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
