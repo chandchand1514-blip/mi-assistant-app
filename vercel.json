@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/build-apk",
+      "destination": "https://mi-assistant-app.onrender.com/api/build-apk"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://mi-assistant-app.onrender.com/api/$1"
     },
