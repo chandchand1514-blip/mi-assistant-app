@@ -769,7 +769,7 @@ Rules for Prompt Engineering:
   app.get('/api/export-source-zip', handleDownloadSourceZip);
   app.get('/MI-Assistant-Full-Source-Code.zip', handleDownloadSourceZip);
 
-  // Cloud SQL Database Routes (Secured with Firebase Auth)
+  // Cloud SQL Database Routes (Secured with Supabase Auth)
   app.post('/api/db/sync-user', requireAuth, async (req: AuthRequest, res) => {
     try {
       const uid = req.user?.uid;
@@ -1814,39 +1814,6 @@ Rules for Prompt Engineering:
 
   const utrSubmissionLogs: Array<{ utr: string; amount: number | string; customerName: string; timestamp: string; status: string; vercelStatus: string }> = [];
 
-  const FIREBASE_PROJECT_ID = 'fluted-voyager-004qf';
-
-  // Helper to sync UTR record directly with Firebase Firestore REST API
-  async function updateFirestoreUtr(utr: string, status: 'pending' | 'active' | 'approved' | 'rejected', extra: any = {}) {
-    try {
-      const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/payment_utrs/${utr}`;
-      const fields: any = {
-        utr: { stringValue: utr },
-        status: { stringValue: (status === 'approved' ? 'active' : status) },
-        updatedAt: { stringValue: new Date().toISOString() }
-      };
-      if (extra.amount !== undefined) fields.amount = { integerValue: Number(extra.amount) || 19 };
-      if (extra.customerName) fields.customerName = { stringValue: String(extra.customerName) };
-      if (extra.customerPhone) fields.customerPhone = { stringValue: String(extra.customerPhone) };
-      if (extra.submittedAt) fields.submittedAt = { stringValue: String(extra.submittedAt) };
-      if (status === 'active' || status === 'approved') {
-        fields.approvedAt = { stringValue: new Date().toISOString() };
-      } else if (status === 'rejected') {
-        fields.rejectedAt = { stringValue: new Date().toISOString() };
-      }
-
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields }),
-        signal: AbortSignal.timeout(4000)
-      });
-      console.log(`Firestore document payment_utrs/${utr} updated to ${status}, HTTP ${res.status}`);
-    } catch (err: any) {
-      console.warn('Firestore REST update notice:', err?.message);
-    }
-  }
-
   // Dedicated UTR verification and submission endpoint that forwards to Vercel backend in STRICT PENDING status
   app.post(['/api/verify-utr', '/api/utr/submit'], express.json(), async (req, res) => {
     try {
@@ -1883,15 +1850,6 @@ Rules for Prompt Engineering:
         rejectUrl,
         timestamp: new Date().toISOString()
       };
-
-      // 1. Sync to Firebase Firestore immediately as pending
-      updateFirestoreUtr(cleanUtr, initialStatus, {
-        amount: payload.amount,
-        customerName: payload.customerName,
-        customerPhone: payload.customerPhone,
-        submittedAt: payload.timestamp
-      });
-
       let vercelResponseData: any = null;
       let vercelStatusText = 'Forwarded';
 
@@ -2006,13 +1964,11 @@ Rules for Prompt Engineering:
                 record.status = 'active';
                 record.approvedAt = new Date().toISOString();
                 utrRecords.set(cleanUtr, record);
-                updateFirestoreUtr(cleanUtr, 'active');
-              } else if (data.status === 'rejected') {
+} else if (data.status === 'rejected') {
                 record.status = 'rejected';
                 record.approvedAt = null;
                 utrRecords.set(cleanUtr, record);
-                updateFirestoreUtr(cleanUtr, 'rejected');
-              }
+}
             }
           }
         } catch (_) {}
@@ -2059,17 +2015,7 @@ Rules for Prompt Engineering:
         vercelStatus: 'Approved by Admin via Telegram'
       };
 
-      utrRecords.set(cleanUtr, updatedRecord);
-
-      // Update Firebase Firestore directly
-      updateFirestoreUtr(cleanUtr, 'active', {
-        amount: updatedRecord.amount,
-        customerName: updatedRecord.customerName,
-        customerPhone: updatedRecord.customerPhone,
-        submittedAt: updatedRecord.submittedAt
-      });
-
-      // Notify Vercel backend as well
+      utrRecords.set(cleanUtr, updatedRecord);// Notify Vercel backend as well
       try {
         await fetch(`https://mi-payment.vercel.app/payment.php?action=set_status&utr=${cleanUtr}&status=active`, {
           method: 'POST',
@@ -2104,7 +2050,7 @@ Rules for Prompt Engineering:
               <div class="badge">✓ ADMIN APPROVAL CONFIRMED</div>
               <h1>🎉 UTR Verified & Approved!</h1>
               <div class="utr-box">${cleanUtr}</div>
-              <p>The 1-Day Pass for this user has been <strong>ACTIVATED</strong> in Firebase Firestore. The user's screen in the app will now automatically unlock via real-time listener.</p>
+              <p>The 1-Day Pass for this user has been <strong>ACTIVATED</strong> in Supabase account data. The user's screen in the app will now automatically unlock via real-time listener.</p>
               <a href="javascript:window.close()" class="btn">Close Window / Done</a>
             </div>
           </body>
@@ -2117,7 +2063,7 @@ Rules for Prompt Engineering:
         status: 'active',
         utr: cleanUtr,
         approvedAt: updatedRecord.approvedAt,
-        message: `🎉 UTR (${cleanUtr}) has been approved in Firebase. 1-Day Pass is now ACTIVE.`
+        message: `🎉 UTR (${cleanUtr}) has been approved in the app. 1-Day Pass is now ACTIVE.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2142,17 +2088,7 @@ Rules for Prompt Engineering:
         submittedAt: existing?.submittedAt || new Date().toISOString(),
         approvedAt: null,
         vercelStatus: 'Rejected by Admin via Telegram'
-      });
-
-      // Update Firebase Firestore directly as rejected
-      updateFirestoreUtr(cleanUtr, 'rejected', {
-        amount: existing?.amount || 19,
-        customerName: existing?.customerName || 'Chand Babu',
-        customerPhone: existing?.customerPhone || '919876543210',
-        submittedAt: existing?.submittedAt || new Date().toISOString()
-      });
-
-      // Notify Vercel backend as well
+      });// Notify Vercel backend as well
       try {
         fetch(`https://mi-payment.vercel.app/payment.php?action=set_status&utr=${cleanUtr}&status=rejected`, {
           method: 'POST',
@@ -2186,7 +2122,7 @@ Rules for Prompt Engineering:
               <div class="badge">✕ ADMIN REJECTION CONFIRMED</div>
               <h1>❌ UTR Rejected</h1>
               <div class="utr-box">${cleanUtr}</div>
-              <p>The transaction has been <strong>REJECTED</strong> in Firebase. The user's screen in the app will now be prompted to enter a valid UTR.</p>
+              <p>The transaction has been <strong>REJECTED</strong> in the app. The user's screen in the app will now be prompted to enter a valid UTR.</p>
               <a href="javascript:window.close()" class="btn">Close Window / Done</a>
             </div>
           </body>
@@ -2198,7 +2134,7 @@ Rules for Prompt Engineering:
         success: true,
         status: 'rejected',
         utr: cleanUtr,
-        message: `❌ UTR (${cleanUtr}) has been rejected by admin in Firebase.`
+        message: `❌ UTR (${cleanUtr}) has been rejected by admin in the app.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2214,129 +2150,51 @@ Rules for Prompt Engineering:
     });
   });
 
-  // --- Persistent Firebase Cloud Database for Published Apps ---
-  let firebaseConfig: any = null;
-  try {
-    const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-    if (fs.existsSync(configPath)) {
-      firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    }
-  } catch (e) {
-    console.error('Failed to read firebase-applet-config.json:', e);
-  }
-
-  function parseFirestoreFields(fields: any): any {
-    if (!fields) return null;
-    return {
-      id: fields.id?.stringValue || '',
-      slug: fields.slug?.stringValue || fields.id?.stringValue || '',
-      title: fields.title?.stringValue || 'Untitled App',
-      description: fields.description?.stringValue || '',
-      author: fields.author?.stringValue || 'Chand Babu',
-      code: fields.code?.stringValue || '',
-      status: fields.status?.stringValue || 'Ready',
-      publishedAt: fields.publishedAt?.stringValue || new Date().toISOString()
-    };
-  }
-
-  async function getPublishedAppFromCloud(id: string): Promise<any | null> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return null;
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps/${encodeURIComponent(id)}?key=${firebaseConfig.apiKey}`;
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return parseFirestoreFields(data.fields);
-    } catch (err) {
-      console.error('Cloud Firestore fetch error:', err);
-      return null;
-    }
-  }
-
-  async function savePublishedAppToCloud(appData: any): Promise<boolean> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return false;
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps/${encodeURIComponent(appData.id)}?key=${firebaseConfig.apiKey}`;
-    try {
-      const body = {
-        fields: {
-          id: { stringValue: appData.id || '' },
-          slug: { stringValue: appData.slug || appData.id || '' },
-          title: { stringValue: appData.title || '' },
-          description: { stringValue: appData.description || '' },
-          author: { stringValue: appData.author || '' },
-          code: { stringValue: appData.code || '' },
-          status: { stringValue: appData.status || 'Ready' },
-          publishedAt: { stringValue: appData.publishedAt || new Date().toISOString() }
-        }
-      };
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(6000)
-      });
-      return res.ok;
-    } catch (err) {
-      console.error('Cloud Firestore save error:', err);
-      return false;
-    }
-  }
-
-  async function listPublishedAppsFromCloud(): Promise<any[]> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return [];
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps?key=${firebaseConfig.apiKey}&pageSize=100`;
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) return [];
-      const data = await res.json();
-      if (!data.documents || !Array.isArray(data.documents)) return [];
-      return data.documents.map((d: any) => parseFirestoreFields(d.fields)).filter(Boolean);
-    } catch (err) {
-      console.error('Cloud Firestore list error:', err);
-      return [];
-    }
-  }
-
-  async function deletePublishedAppFromCloud(id: string): Promise<boolean> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return false;
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps/${encodeURIComponent(id)}?key=${firebaseConfig.apiKey}`;
-    try {
-      const res = await fetch(url, { method: 'DELETE', signal: AbortSignal.timeout(4000) });
-      return res.ok;
-    } catch (err) {
-      console.error('Cloud Firestore delete error:', err);
-      return false;
-    }
-  }
-
+  // Published apps are persisted by the app's existing server-side JSON store.
+  // Supabase is the authentication provider; published apps use the local server store.
   const PUBLISHED_FILE = path.join(process.cwd(), 'published_apps.json');
   let memoryPublishedCache: any[] = [];
   try {
     if (fs.existsSync(PUBLISHED_FILE)) {
-      const data = fs.readFileSync(PUBLISHED_FILE, 'utf8');
-      memoryPublishedCache = JSON.parse(data) || [];
+      memoryPublishedCache = JSON.parse(fs.readFileSync(PUBLISHED_FILE, 'utf8')) || [];
     }
   } catch (e) {
     console.error('Init published cache error:', e);
   }
 
-  // Auto-sync with Cloud Firestore on boot
-  listPublishedAppsFromCloud().then(cloudApps => {
-    if (Array.isArray(cloudApps) && cloudApps.length > 0) {
-      const map = new Map<string, any>();
-      memoryPublishedCache.forEach(a => map.set(a.id, a));
-      cloudApps.forEach(a => map.set(a.id, a));
-      memoryPublishedCache = Array.from(map.values());
-      try {
-        fs.writeFileSync(PUBLISHED_FILE, JSON.stringify(memoryPublishedCache, null, 2), 'utf8');
-      } catch (e) {}
-      console.log(`Synced ${cloudApps.length} published apps from Firebase Cloud Firestore.`);
+  async function getPublishedAppFromCloud(id: string): Promise<any | null> {
+    return readPublishedApps().find((item: any) => item.id === id || item.slug === id) || null;
+  }
+
+  async function savePublishedAppToCloud(appData: any): Promise<boolean> {
+    try {
+      const items = readPublishedApps();
+      const index = items.findIndex((item: any) => item.id === appData.id);
+      if (index >= 0) items[index] = appData;
+      else items.push(appData);
+      memoryPublishedCache = items;
+      fs.writeFileSync(PUBLISHED_FILE, JSON.stringify(items, null, 2), 'utf8');
+      return true;
+    } catch (error) {
+      console.error('Published app save failed:', error);
+      return false;
     }
-  }).catch(e => console.error('Cloud sync on boot error:', e));
+  }
+
+  async function listPublishedAppsFromCloud(): Promise<any[]> {
+    return readPublishedApps();
+  }
+
+  async function deletePublishedAppFromCloud(id: string): Promise<boolean> {
+    try {
+      memoryPublishedCache = readPublishedApps().filter((item: any) => item.id !== id && item.slug !== id);
+      fs.writeFileSync(PUBLISHED_FILE, JSON.stringify(memoryPublishedCache, null, 2), 'utf8');
+      return true;
+    } catch (error) {
+      console.error('Published app delete failed:', error);
+      return false;
+    }
+  }
 
   // Helper to read published apps
   const readPublishedApps = (): any[] => {

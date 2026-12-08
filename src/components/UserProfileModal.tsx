@@ -4,8 +4,8 @@ import {
   X, Mail, Sparkles, Edit2, ShieldCheck, 
   LogOut, LogIn, UserPlus, Camera, Image, Check
 } from 'lucide-react';
-import { User } from 'firebase/auth';
-import { updateUserProfileNameAndPhoto, logoutUser } from '../firebase';
+import type { SupabaseAppUser as User } from '../supabase';
+import { updateUserProfileNameAndPhoto, logoutUser } from '../supabase';
 import { UserAvatar } from './UserAvatar';
 
 interface UserProfileModalProps {
