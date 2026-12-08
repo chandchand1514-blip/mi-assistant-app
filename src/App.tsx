@@ -9,9 +9,9 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { auth, onAuthStateChanged, signInWithGoogleRedirect, signInWithGoogleCredential, handleRedirectResult, getGoogleAuthUrl, signInWithGoogleTokenFromUrl, signUpWithEmail, loginWithEmail, logoutUser, sendPasswordReset, resetPasswordWithNewPassword, retrieveOrGenerateUserPassword, checkIfEmailRegistered, type SupabaseAppUser as User } from './supabase';
 import { collection, query, where, onSnapshot, setDoc, getDoc, doc, deleteDoc } from 'firebase/firestore';
-import { auth, db, loginWithGoogle, loginWithGoogleRedirect, signInWithGoogleCredential, handleRedirectResult, getGoogleAuthUrl, signInWithGoogleTokenFromUrl, signUpWithEmail, loginWithEmail, logoutUser, sendPasswordReset, resetPasswordWithNewPassword, retrieveOrGenerateUserPassword, checkIfEmailRegistered, handleFirestoreError, OperationType, sanitizeForFirestore, isFirestoreQuotaExceeded, safeSetDoc } from './firebase';
+import { db, handleFirestoreError, OperationType, sanitizeForFirestore, isFirestoreQuotaExceeded, safeSetDoc } from './firebase';
 import { GoogleChatModal } from './components/GoogleChatModal';
 import { GoogleSlidesModal } from './components/GoogleSlidesModal';
 import { AppVersionsModal, VersionItem } from './components/AppVersionsModal';
