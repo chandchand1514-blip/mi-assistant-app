@@ -1849,7 +1849,8 @@ Rules for Prompt Engineering:
         approveUrl,
         rejectUrl,
         timestamp: new Date().toISOString()
-      };let vercelResponseData: any = null;
+      };
+      let vercelResponseData: any = null;
       let vercelStatusText = 'Forwarded';
 
       // Forward to Vercel backend https://mi-payment.vercel.app/payment.php?action=verify_utr
@@ -2193,16 +2194,6 @@ Rules for Prompt Engineering:
       console.error('Published app delete failed:', error);
       return false;
     }
-  }
-
-  let memoryPublishedCache: any[] = [];
-  try {
-    if (fs.existsSync(PUBLISHED_FILE)) {
-      const data = fs.readFileSync(PUBLISHED_FILE, 'utf8');
-      memoryPublishedCache = JSON.parse(data) || [];
-    }
-  } catch (e) {
-    console.error('Init published cache error:', e);
   }
 
   // Helper to read published apps
