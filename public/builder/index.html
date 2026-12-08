@@ -282,12 +282,12 @@ const builderDeviceId=(()=>{let id=localStorage.getItem('myAppBuilderDeviceId');
  try {
   const hash=new URLSearchParams(location.hash.replace(/^#/,''));
   const token=hash.get('mi_token');
-  if(token){sessionStorage.setItem('miAssistantFirebaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
+  if(token){sessionStorage.setItem('miAssistantSupabaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
  } catch(e) {}
 })();
 function builderHeaders(extra={}) {
- const token=sessionStorage.getItem('miAssistantFirebaseToken')||'';
- return {'X-Builder-Id':builderDeviceId,...(token?{Authorization:'Bearer '+token}:{}),...extra};
+ const token=sessionStorage.getItem('miAssistantSupabaseToken')||'';
+ return {...(token?{Authorization:'Bearer '+token}:{}),...extra};
 }
 async function fetchApps(){
   try{
