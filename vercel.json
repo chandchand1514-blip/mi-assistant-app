@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/builder/delete-app/(.*)",
+      "destination": "https://my-app-builder-82nd.onrender.com/delete-app/$1"
+    },
+    {
+      "source": "/api/builder/(.*)",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/$1"
+    },
+    {
       "source": "/api/build-apk",
       "destination": "https://mi-assistant-app.onrender.com/api/build-apk"
     },
