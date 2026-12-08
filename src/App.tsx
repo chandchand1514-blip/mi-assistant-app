@@ -2965,6 +2965,17 @@ Showing lines 1 to 200
     }
   };
 
+  // Warm the Render API as soon as the app opens so the first AI Teacher
+  // speech request does not pay the backend cold-start penalty.
+  useEffect(() => {
+    fetch('/api/health', { method: 'GET', cache: 'no-store', keepalive: true })
+      .catch(() => {
+        // A failed warm-up must never block normal app usage.
+      });
+    // Create the audio context early; it will be resumed from the user's tap.
+    getOrCreate24kAudioContext();
+  }, []);
+
   // Decode raw 24kHz 16-bit linear PCM from base64 to Web Audio buffer
   const decodeLinearPCM16 = (audioCtx: AudioContext, base64PCM: string, sampleRate = 24000): AudioBuffer => {
     const binaryString = window.atob(base64PCM);
@@ -3177,6 +3188,9 @@ Showing lines 1 to 200
         setSpeakingMessageId(null);
         return;
       }
+      // Resume audio output immediately inside the tap gesture, in parallel
+      // with the network request, to avoid an extra playback-start delay.
+      const audioReady = audioCtx.state === 'suspended' ? audioCtx.resume() : Promise.resolve();
 
       const response = await fetch(useTeacherVoice ? '/api/teacher-tts' : '/api/tts', {
         method: 'POST',
@@ -3185,6 +3199,7 @@ Showing lines 1 to 200
       });
 
       const data = await response.json().catch(() => ({}));
+      await audioReady;
       if (activeAudioSessionRef.current !== sessionToken) return;
       if (useTeacherVoice && (!response.ok || !data?.success || !data?.audioBase64)) {
         throw new Error(data?.error || 'AI Teacher voice abhi available nahi hai.');
