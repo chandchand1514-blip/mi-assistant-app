@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { auth, onAuthStateChanged, signInWithGoogleRedirect, signInWithGoogleCredential, handleRedirectResult, getGoogleAuthUrl, signInWithGoogleTokenFromUrl, signUpWithEmail, loginWithEmail, logoutUser, sendPasswordReset, resetPasswordWithNewPassword, retrieveOrGenerateUserPassword, checkIfEmailRegistered, type SupabaseAppUser as User } from './supabase';
-import { db, collection, doc, getDoc, onSnapshot, query, where, deleteDoc, handleSupabase databaseError, OperationType, sanitizeForSupabase database, isSupabase databaseQuotaExceeded, safeSetDoc } from './supabase';
+import { db, collection, doc, getDoc, onSnapshot, query, where, deleteDoc, handleFirestoreError, OperationType, sanitizeForFirestore, isFirestoreQuotaExceeded, safeSetDoc } from './supabase';
 import { GoogleChatModal } from './components/GoogleChatModal';
 import { GoogleSlidesModal } from './components/GoogleSlidesModal';
 import { AppVersionsModal, VersionItem } from './components/AppVersionsModal';
@@ -204,7 +204,7 @@ export default function App() {
 
   const activeSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
 
-  const [SupabaseUser, setSupabaseUser] = useState<User | null>(null);
+  const [firebaseUser, setfirebaseUser] = useState<User | null>(null);
   const [isGoogleAuthModalOpen, setIsGoogleAuthModalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
   const [customUserName, setCustomUserName] = useState<string>(() => {
@@ -224,20 +224,20 @@ export default function App() {
 
   // Dynamically resolve active user display name & avatar
   const activeDisplayName = useMemo(() => {
-    if (SupabaseUser?.displayName?.trim()) return SupabaseUser.displayName.trim();
+    if (firebaseUser?.displayName?.trim()) return firebaseUser.displayName.trim();
     if (customUserName?.trim()) return customUserName.trim();
-    if (SupabaseUser?.email) return SupabaseUser.email.split('@')[0];
+    if (firebaseUser?.email) return firebaseUser.email.split('@')[0];
     return 'Guest User';
-  }, [SupabaseUser, customUserName]);
+  }, [firebaseUser, customUserName]);
 
   const activeUserPhoto = useMemo(() => {
-    return SupabaseUser?.photoURL || customUserPhoto || '';
-  }, [SupabaseUser, customUserPhoto]);
+    return firebaseUser?.photoURL || customUserPhoto || '';
+  }, [firebaseUser, customUserPhoto]);
 
   // Normalized active user email for strict data isolation
   const currentUserEmail = useMemo(() => {
-    return (SupabaseUser?.email || '').trim().toLowerCase();
-  }, [SupabaseUser]);
+    return (firebaseUser?.email || '').trim().toLowerCase();
+  }, [firebaseUser]);
 
   // Derived user initials for stylish avatar
   const activeInitials = useMemo(() => {
@@ -382,7 +382,7 @@ export default function App() {
   useEffect(() => {
     const handleLocalUser = (customUser: any) => {
       if (customUser) {
-        setSupabaseUser(customUser);
+        setfirebaseUser(customUser);
         if (customUser.displayName) {
           setCustomUserName(customUser.displayName);
         }
@@ -393,7 +393,7 @@ export default function App() {
       if (e.detail) {
         handleLocalUser(e.detail);
       } else {
-        setSupabaseUser(null);
+        setfirebaseUser(null);
         setCustomUserName('');
         setCustomUserPhoto('');
         setSessions([UNAUTHENTICATED_SESSION]);
@@ -404,7 +404,7 @@ export default function App() {
 
     const unsub = onAuthStateChanged(auth, (user) => {
       if (user) {
-        setSupabaseUser(user);
+        setfirebaseUser(user);
         // Load profile from Supabase database
         getDoc(doc(db, 'user_profiles', user.uid)).then((snap) => {
           if (snap.exists()) {
@@ -468,7 +468,7 @@ export default function App() {
           handleLocalUser(localUser);
         } else {
           // Logged out - reset sessions to protect user privacy
-          setSupabaseUser(null);
+          setfirebaseUser(null);
           setSessions([UNAUTHENTICATED_SESSION]);
           setActiveSessionId('unauthenticated-session');
           setCustomUserName('');
@@ -586,19 +586,19 @@ export default function App() {
 
   // Sync sessions from Supabase database per user when authenticated
   useEffect(() => {
-    if (!SupabaseUser) return;
+    if (!firebaseUser) return;
     const q = query(
       collection(db, 'sessions'),
-      where('userId', '==', SupabaseUser.uid)
+      where('userId', '==', firebaseUser.uid)
     );
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        const Supabase databaseSessions: ChatSession[] = [];
+        const supabaseSessions: ChatSession[] = [];
         snapshot.forEach((docSnap) => {
           if (deletedSessionIdsRef.current.has(docSnap.id)) return;
           const data = docSnap.data();
-          Supabase databaseSessions.push({
+          supabaseSessions.push({
             id: docSnap.id,
             title: data.title || 'New Conversation',
             messages: data.messages || [],
@@ -606,13 +606,13 @@ export default function App() {
           });
         });
 
-        if (Supabase databaseSessions.length > 0) {
+        if (supabaseSessions.length > 0) {
           setSessions((prevSessions) => {
             // Preserve user's local order of sessions, update data from Supabase database
             const updatedExisting = prevSessions
-              .filter((ps) => Supabase databaseSessions.some((fs) => fs.id === ps.id))
+              .filter((ps) => supabaseSessions.some((fs) => fs.id === ps.id))
               .map((ps) => {
-                const fs = Supabase databaseSessions.find((f) => f.id === ps.id);
+                const fs = supabaseSessions.find((f) => f.id === ps.id);
                 if (!fs) return ps;
                 if (ps.messages.length >= fs.messages.length) {
                   return { ...ps, isPinned: fs.isPinned ?? ps.isPinned, title: ps.title || fs.title };
@@ -621,18 +621,18 @@ export default function App() {
               });
 
             // Prepend any new remote sessions that are not yet in prevSessions
-            const newFromRemote = Supabase databaseSessions.filter((fs) => !prevSessions.some((ps) => ps.id === fs.id));
+            const newFromRemote = supabaseSessions.filter((fs) => !prevSessions.some((ps) => ps.id === fs.id));
             const merged = [...newFromRemote, ...updatedExisting];
-            const finalList = merged.length > 0 ? merged : Supabase databaseSessions;
-            saveSessionsSafely(`gemini_chat_sessions_${SupabaseUser.uid}`, finalList);
+            const finalList = merged.length > 0 ? merged : supabaseSessions;
+            saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, finalList);
             return finalList;
           });
 
           setActiveSessionId((prev) => {
-            if (prev && prev !== 'unauthenticated-session' && Supabase databaseSessions.some((s) => s.id === prev)) {
+            if (prev && prev !== 'unauthenticated-session' && supabaseSessions.some((s) => s.id === prev)) {
               return prev;
             }
-            return Supabase databaseSessions[0].id;
+            return supabaseSessions[0].id;
           });
         } else {
           // Brand new user without any sessions in database -> initialize personalized session
@@ -644,28 +644,28 @@ export default function App() {
               {
                 id: `${initialUserSessionId}-welcome`,
                 role: 'ai',
-                content: `Namaste **${SupabaseUser.displayName || SupabaseUser.email?.split('@')[0] || 'User'}**! M.i Assistant active ho gaya hai.\n\nAapki saari chatting aur banaye gaye apps aapki email (${SupabaseUser.email}) se jude database mein cloud par secure save rahenge. Main aapke liye kya banaun ya kis cheez mein madad karun?`,
+                content: `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! M.i Assistant active ho gaya hai.\n\nAapki saari chatting aur banaye gaye apps aapki email (${firebaseUser.email}) se jude database mein cloud par secure save rahenge. Main aapke liye kya banaun ya kis cheez mein madad karun?`,
               },
             ],
           };
           setSessions([initialUserSession]);
           setActiveSessionId(initialUserSessionId);
-          safeSetDoc(doc(db, 'sessions', initialUserSessionId), sanitizeForSupabase database({
+          safeSetDoc(doc(db, 'sessions', initialUserSessionId), sanitizeForFirestore({
             id: initialUserSessionId,
             title: initialUserSession.title,
             messages: initialUserSession.messages,
             isPinned: false,
-            userId: SupabaseUser.uid,
+            userId: firebaseUser.uid,
             updatedAt: new Date().toISOString(),
           }));
         }
       },
       (error) => {
-        handleSupabase databaseError(error, OperationType.GET, 'sessions');
+        handleFirestoreError(error, OperationType.GET, 'sessions');
       }
     );
     return () => unsub();
-  }, [SupabaseUser]);
+  }, [firebaseUser]);
 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
@@ -688,34 +688,34 @@ export default function App() {
 
   // Sync activeSessionId to user-scoped localStorage
   useEffect(() => {
-    if (SupabaseUser && activeSessionId && activeSessionId !== 'unauthenticated-session') {
+    if (firebaseUser && activeSessionId && activeSessionId !== 'unauthenticated-session') {
       try {
-        localStorage.setItem(`gemini_active_session_id_${SupabaseUser.uid}`, activeSessionId);
+        localStorage.setItem(`gemini_active_session_id_${firebaseUser.uid}`, activeSessionId);
       } catch {}
     }
-  }, [activeSessionId, SupabaseUser]);
+  }, [activeSessionId, firebaseUser]);
 
   // Always cache user sessions in localStorage safely whenever sessions change
   useEffect(() => {
-    if (SupabaseUser && sessions.length > 0) {
-      saveSessionsSafely(`gemini_chat_sessions_${SupabaseUser.uid}`, sessions);
+    if (firebaseUser && sessions.length > 0) {
+      saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, sessions);
     }
-  }, [sessions, SupabaseUser]);
+  }, [sessions, firebaseUser]);
 
   // Sync sessions to Supabase database when local sessions change and user is logged in (debounced)
   useEffect(() => {
-    if (!SupabaseUser || sessions.length === 0) return;
+    if (!firebaseUser || sessions.length === 0) return;
     const timer = setTimeout(() => {
       sessions.forEach((s) => {
         if (s.id === 'unauthenticated-session') return;
         safeSetDoc(
           doc(db, 'sessions', s.id),
-          sanitizeForSupabase database({
+          sanitizeForFirestore({
             id: s.id,
             title: s.title,
             messages: s.messages,
             isPinned: s.isPinned || false,
-            userId: SupabaseUser.uid,
+            userId: firebaseUser.uid,
             updatedAt: new Date().toISOString(),
           }),
           { merge: true }
@@ -723,7 +723,7 @@ export default function App() {
       });
     }, 2000);
     return () => clearTimeout(timer);
-  }, [sessions, SupabaseUser]);
+  }, [sessions, firebaseUser]);
 
   const [input, setInput] = useState('');
   const [ttsError, setTtsError] = useState('');
@@ -1492,7 +1492,7 @@ Showing lines 1 to 200
     return false;
   };
 
-  // Real-time Supabase Supabase database listener: Listens directly to payment_utrs collection document
+  // Real-time Supabase database listener: Listens directly to payment_utrs collection document
   useEffect(() => {
     if (!pendingUtr || utrStatus === 'active') return;
 
@@ -1506,7 +1506,7 @@ Showing lines 1 to 200
           console.log(`Real-time Supabase database update for UTR ${pendingUtr}:`, remoteStatus);
 
           if (remoteStatus === 'approved' || remoteStatus === 'active') {
-            // Status changed to ACTIVE in Supabase Supabase database
+            // Status changed to ACTIVE in Supabase database
             setUtrStatus('active');
             setUtrError(null);
             setUtrSuccess(`🎉 UTR ${pendingUtr} Verified in Supabase! Admin Approval confirmed. 1-Day Pass is now ACTIVE!`);
@@ -1546,7 +1546,7 @@ Showing lines 1 to 200
               osc.stop(audioCtx.currentTime + 0.3);
             } catch (_) {}
           } else if (remoteStatus === 'rejected') {
-            // Status marked as rejected in Supabase Supabase database
+            // Status marked as rejected in Supabase database
             setUtrStatus('rejected');
             setPendingUtr(null);
             setUtrSuccess(null);
@@ -1619,25 +1619,25 @@ Showing lines 1 to 200
       utr: cleanUtr,
       amount: 19,
       action: 'verify_utr',
-      customerName: SupabaseUser?.displayName || 'Chand Babu',
-      customerPhone: SupabaseUser?.phoneNumber || '919876543210',
+      customerName: firebaseUser?.displayName || 'Chand Babu',
+      customerPhone: firebaseUser?.phoneNumber || '919876543210',
       phonepeTxnId: phonepeTxnId || `MIPAY_${cleanUtr}`,
       note: 'M.i Assistant 1-Day Pass Activation',
       timestamp: new Date().toISOString()
     };
 
-    // 1. Create/Set document in Supabase Supabase database with status: 'pending'
+    // 1. Create/Set document in Supabase database with status: 'pending'
     try {
-      safeSetDoc(doc(db, 'payment_utrs', cleanUtr), sanitizeForSupabase database({
+      safeSetDoc(doc(db, 'payment_utrs', cleanUtr), sanitizeForFirestore({
         utr: cleanUtr,
         amount: 19,
-        customerName: SupabaseUser?.displayName || 'Chand Babu',
-        customerPhone: SupabaseUser?.phoneNumber || '919876543210',
+        customerName: firebaseUser?.displayName || 'Chand Babu',
+        customerPhone: firebaseUser?.phoneNumber || '919876543210',
         status: 'pending',
         submittedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       }), { merge: true });
-      console.log('Supabase Supabase database record created for UTR:', cleanUtr);
+      console.log('Supabase database record created for UTR:', cleanUtr);
     } catch (fsWriteErr) {
       console.warn('Direct Supabase database write notice (will also be synced via backend):', fsWriteErr);
     }
@@ -1652,8 +1652,8 @@ Showing lines 1 to 200
         action: 'verify_utr',
         utr: cleanUtr,
         amount: '19',
-        customerName: SupabaseUser?.displayName || 'Chand Babu',
-        customerPhone: SupabaseUser?.phoneNumber || '919876543210',
+        customerName: firebaseUser?.displayName || 'Chand Babu',
+        customerPhone: firebaseUser?.phoneNumber || '919876543210',
         phonepeTxnId: phonepeTxnId || `MIPAY_${cleanUtr}`,
         note: 'M.i Assistant 1-Day Pass Activation'
       })
@@ -2651,8 +2651,8 @@ Showing lines 1 to 200
       const target = { ...prev[idx], lastActiveAt: Date.now() };
       const rest = prev.filter(s => s.id !== sessionId);
       const reordered = [target, ...rest];
-      if (SupabaseUser && sessionId !== 'unauthenticated-session') {
-        saveSessionsSafely(`gemini_chat_sessions_${SupabaseUser.uid}`, reordered);
+      if (firebaseUser && sessionId !== 'unauthenticated-session') {
+        saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, reordered);
       } else {
         saveSessionsSafely('gemini_chat_sessions', reordered);
       }
@@ -2671,7 +2671,7 @@ Showing lines 1 to 200
       localStorage.setItem('gemini_deleted_sessions', JSON.stringify(Array.from(deletedSessionIdsRef.current)));
     } catch {}
 
-    if (SupabaseUser && deleteTargetSessionId !== 'unauthenticated-session') {
+    if (firebaseUser && deleteTargetSessionId !== 'unauthenticated-session') {
       deleteDoc(doc(db, 'sessions', deleteTargetSessionId)).catch(err => {
         console.warn('Supabase database session delete note:', err);
       });
@@ -2679,8 +2679,8 @@ Showing lines 1 to 200
 
     const filtered = sessions.filter(s => s.id !== deleteTargetSessionId);
 
-    if (SupabaseUser) {
-      saveSessionsSafely(`gemini_chat_sessions_${SupabaseUser.uid}`, filtered);
+    if (firebaseUser) {
+      saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, filtered);
     } else {
       saveSessionsSafely('gemini_chat_sessions', filtered);
     }
@@ -2694,26 +2694,26 @@ Showing lines 1 to 200
           {
             id: `${newSessId}-msg`,
             role: 'ai',
-            content: SupabaseUser 
-              ? `Namaste **${SupabaseUser.displayName || SupabaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
+            content: firebaseUser 
+              ? `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
               : 'Hello! I am your M.i Assistant. How can I help you today?',
           },
         ],
       };
       setSessions([newDefaultSession]);
       setActiveSessionId(newSessId);
-      if (SupabaseUser) {
-        saveSessionsSafely(`gemini_chat_sessions_${SupabaseUser.uid}`, [newDefaultSession]);
+      if (firebaseUser) {
+        saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, [newDefaultSession]);
       } else {
         saveSessionsSafely('gemini_chat_sessions', [newDefaultSession]);
       }
-      if (SupabaseUser) {
-        safeSetDoc(doc(db, 'sessions', newSessId), sanitizeForSupabase database({
+      if (firebaseUser) {
+        safeSetDoc(doc(db, 'sessions', newSessId), sanitizeForFirestore({
           id: newSessId,
           title: newDefaultSession.title,
           messages: newDefaultSession.messages,
           isPinned: false,
-          userId: SupabaseUser.uid,
+          userId: firebaseUser.uid,
           updatedAt: new Date().toISOString(),
         }));
       }
@@ -3455,7 +3455,7 @@ Showing lines 1 to 200
   stopListeningVoiceRef.current = stopListeningVoice;
 
   const startListeningVoice = async () => {
-    if (!SupabaseUser) return;
+    if (!firebaseUser) return;
     if (isListeningRef.current) return;
     if (isLiveMicMutedRef.current) return;
 
@@ -3582,7 +3582,7 @@ Showing lines 1 to 200
   startListeningVoiceRef.current = startListeningVoice;
 
   const toggleListening = async () => {
-    if (!SupabaseUser) {
+    if (!firebaseUser) {
       setAuthError("🔒 Voice Typing use karne ke liye pehle apna Email ID se Login ya Sign Up karein!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -3602,7 +3602,7 @@ Showing lines 1 to 200
   };
 
   const startGeminiLiveSession = () => {
-    if (!SupabaseUser) {
+    if (!firebaseUser) {
       setAuthError("🔒 M.i Voice Assistant use karne ke liye pehle apna Email ID se Login ya Sign Up karein!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -4457,7 +4457,7 @@ if __name__ == "__main__":
   };
 
   const handleNewChat = () => {
-    if (!SupabaseUser) {
+    if (!firebaseUser) {
       setAuthError("🔒 Naya chat shuru karne ke liye pehle apna Email ID se Login ya Sign Up karein!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -4470,18 +4470,18 @@ if __name__ == "__main__":
         {
           id: `${sessionId}-msg`,
           role: 'ai',
-          content: `Namaste **${SupabaseUser.displayName || SupabaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai. Aap kya puchhna ya banana chahte hain?`,
+          content: `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai. Aap kya puchhna ya banana chahte hain?`,
         },
       ],
     };
     setSessions([newSession, ...sessions]);
     setActiveSessionId(newSession.id);
-    safeSetDoc(doc(db, 'sessions', sessionId), sanitizeForSupabase database({
+    safeSetDoc(doc(db, 'sessions', sessionId), sanitizeForFirestore({
       id: sessionId,
       title: newSession.title,
       messages: newSession.messages,
       isPinned: false,
-      userId: SupabaseUser.uid,
+      userId: firebaseUser.uid,
       updatedAt: new Date().toISOString(),
     }));
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -4509,8 +4509,8 @@ if __name__ == "__main__":
 
       const rest = prev.filter(item => item.id !== sessionId);
       const reorderedList = [updatedSession, ...rest];
-      if (SupabaseUser && sessionId !== 'unauthenticated-session') {
-        saveSessionsSafely(`gemini_chat_sessions_${SupabaseUser.uid}`, reorderedList);
+      if (firebaseUser && sessionId !== 'unauthenticated-session') {
+        saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, reorderedList);
       } else {
         saveSessionsSafely('gemini_chat_sessions', reorderedList);
       }
@@ -4521,7 +4521,7 @@ if __name__ == "__main__":
   const handleDeleteSession = (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     deletedSessionIdsRef.current.add(sessionId);
-    if (SupabaseUser && sessionId !== 'unauthenticated-session') {
+    if (firebaseUser && sessionId !== 'unauthenticated-session') {
       deleteDoc(doc(db, 'sessions', sessionId)).catch(err => {
         console.warn('Supabase database delete session note:', err);
       });
@@ -4538,21 +4538,21 @@ if __name__ == "__main__":
           {
             id: `${newSessId}-msg`,
             role: 'ai',
-            content: SupabaseUser 
-              ? `Namaste **${SupabaseUser.displayName || SupabaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
+            content: firebaseUser 
+              ? `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
               : 'Hello! I am your M.i Assistant. How can I help you today?',
           },
         ],
       };
       setSessions([newSession]);
       setActiveSessionId(newSessId);
-      if (SupabaseUser) {
-        safeSetDoc(doc(db, 'sessions', newSessId), sanitizeForSupabase database({
+      if (firebaseUser) {
+        safeSetDoc(doc(db, 'sessions', newSessId), sanitizeForFirestore({
           id: newSessId,
           title: newSession.title,
           messages: newSession.messages,
           isPinned: false,
-          userId: SupabaseUser.uid,
+          userId: firebaseUser.uid,
           updatedAt: new Date().toISOString(),
         }));
       }
@@ -4637,7 +4637,7 @@ if __name__ == "__main__":
     if (e) e.preventDefault();
 
     // Check if user is authenticated before allowing any command to AI
-    if (!SupabaseUser) {
+    if (!firebaseUser) {
       setAuthError("🔒 AI ko command dene ke liye pehle apna Email ID se Login ya Sign Up karein. Isse aapka sara chatting data aur banaye gaye apps aapki email ID par cloud database mein safe save rahenge!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -4886,7 +4886,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
        * 🎙️ AI Voice Assistant: Speech recognition for voice typing + SpeechSynthesis read-aloud voice.
   3. Supabase & Cloud Database Integrations Power:
      When the user asks for database, login, user accounts, or cloud storage:
-     - Integrate real Supabase Supabase database collections, real-time snapshot sync, Google Auth / Email Sign-In, and local persistence fallback.
+     - Integrate real Supabase database collections, real-time snapshot sync, Google Auth / Email Sign-In, and local persistence fallback.
      - Never drop user data; structure persistent collections (e.g. users, tasks, items, logs, messages) cleanly.
   4. Camera Option:
      Add direct camera snapshot using \`<input type="file" accept="image/*" capture="environment">\` or HTML5 getUserMedia video capture.
@@ -5624,7 +5624,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!SupabaseUser) {
+                  if (!firebaseUser) {
                     setAuthModeTab('google');
                     setIsGoogleAuthModalOpen(true);
                     return;
@@ -5651,10 +5651,10 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 <UserAvatar
                   photoUrl={activeUserPhoto}
                   name={activeDisplayName}
-                  email={SupabaseUser?.email || ''}
+                  email={firebaseUser?.email || ''}
                   size="md"
                   shape="rounded-xl"
-                  showBadge={!!SupabaseUser}
+                  showBadge={!!firebaseUser}
                   className="group-hover:scale-105 transition-transform"
                 />
                 <div className="min-w-0 flex flex-col">
@@ -5662,7 +5662,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                     {activeDisplayName}
                   </span>
                   <span className="text-[10px] text-slate-400 font-medium truncate mt-0.5">
-                    {SupabaseUser?.email || 'M.i Workspace'}
+                    {firebaseUser?.email || 'M.i Workspace'}
                   </span>
                 </div>
               </div>
@@ -6004,7 +6004,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 </div>
 
                 {/* Google Sign Up / Active User Account Banner (Only show if not signed in and no custom username entered) */}
-                {!SupabaseUser && !customUserName && (
+                {!firebaseUser && !customUserName && (
                   <div 
                     onClick={() => setIsGoogleAuthModalOpen(true)}
                     className="p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-all shadow-lg group active:scale-[0.99] bg-gradient-to-r from-indigo-950/80 via-purple-950/80 to-indigo-950/80 hover:from-indigo-900 hover:to-purple-900 border-indigo-500/30"
@@ -7555,7 +7555,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       <FullPageSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        SupabaseUser={SupabaseUser}
+        firebaseUser={firebaseUser}
         selectedModel={selectedModel}
         setSelectedModel={setSelectedModel}
         availableModels={AVAILABLE_MODELS}
@@ -10027,15 +10027,15 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   <Sparkles className="w-7 h-7 text-white" />
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  {SupabaseUser ? 'Aapka Account' : 'Welcome to M.i Assistant'}
+                  {firebaseUser ? 'Aapka Account' : 'Welcome to M.i Assistant'}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-xs mx-auto">
-                  {SupabaseUser ? 'Manage your profile and account settings' : 'Sign in ya create account karein aur AI assistant features access karein'}
+                  {firebaseUser ? 'Manage your profile and account settings' : 'Sign in ya create account karein aur AI assistant features access karein'}
                 </p>
               </div>
 
               {/* Body */}
-              {!SupabaseUser ? (
+              {!firebaseUser ? (
                 <div className="space-y-4">
                   {/* Mode Selector Tabs */}
                   <div className="grid grid-cols-3 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-[11px] font-bold gap-1">
@@ -10211,7 +10211,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                                 try {
                                   const res = await resetPasswordWithNewPassword(authEmailInput.trim().toLowerCase(), authPasswordInput);
                                   if (res?.user) {
-                                    setSupabaseUser(res.user);
+                                    setfirebaseUser(res.user);
                                     const name = res.user.displayName || authEmailInput.split('@')[0];
                                     setCustomUserName(name);
                                     try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10267,7 +10267,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         try {
                           const res = await signUpWithEmail(authEmailInput, authPasswordInput, authNameInput.trim() || 'M.i User');
                           if (res) {
-                            setSupabaseUser(res);
+                            setfirebaseUser(res);
                             const name = authNameInput.trim() || res.displayName || 'M.i User';
                             setCustomUserName(name);
                             try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10286,7 +10286,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             try {
                               const autoUser = await loginWithEmail(authEmailInput, authPasswordInput);
                               if (autoUser) {
-                                setSupabaseUser(autoUser);
+                                setfirebaseUser(autoUser);
                                 const name = autoUser.displayName || authNameInput.trim() || authEmailInput.split('@')[0];
                                 setCustomUserName(name);
                                 try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10389,7 +10389,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         try {
                           const res = await loginWithEmail(authEmailInput, authPasswordInput);
                           if (res) {
-                            setSupabaseUser(res);
+                            setfirebaseUser(res);
                             const name = res.displayName || authEmailInput.split('@')[0];
                             setCustomUserName(name);
                             try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10485,7 +10485,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           try {
                             const res = await loginWithGoogleRedirect();
                             if (res?.user) {
-                              setSupabaseUser(res.user);
+                              setfirebaseUser(res.user);
                               const name = res.user.displayName || res.user.email?.split('@')[0] || 'Google User';
                               setCustomUserName(name);
                               try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10526,9 +10526,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 <div className="space-y-3">
                   <div className="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 flex items-center gap-2.5">
                     <UserAvatar
-                      photoUrl={SupabaseUser.photoURL || customUserPhoto}
-                      name={SupabaseUser.displayName || customUserName}
-                      email={SupabaseUser.email || ''}
+                      photoUrl={firebaseUser.photoURL || customUserPhoto}
+                      name={firebaseUser.displayName || customUserName}
+                      email={firebaseUser.email || ''}
                       size="md"
                       shape="rounded-full"
                       showBadge={true}
@@ -10538,8 +10538,8 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         <Check className="w-3.5 h-3.5" />
                         <span>Connected</span>
                       </div>
-                      <h3 className="text-xs font-bold text-white truncate">{SupabaseUser.displayName || customUserName || 'User'}</h3>
-                      <p className="text-[10px] text-slate-300 truncate font-mono">{SupabaseUser.email}</p>
+                      <h3 className="text-xs font-bold text-white truncate">{firebaseUser.displayName || customUserName || 'User'}</h3>
+                      <p className="text-[10px] text-slate-300 truncate font-mono">{firebaseUser.email}</p>
                     </div>
                   </div>
 
@@ -10564,7 +10564,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       type="button"
                       onClick={async () => {
                         await logoutUser();
-                        setSupabaseUser(null);
+                        setfirebaseUser(null);
                         setCustomUserName('');
                         setCustomUserPhoto('');
                         setAuthModeTab('login');
@@ -10980,7 +10980,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       try {
                         const result = await resetPasswordWithNewPassword(targetEmail, newPass);
                         if (result?.user) {
-                          setSupabaseUser(result.user);
+                          setfirebaseUser(result.user);
                           const name = result.user.displayName || targetEmail.split('@')[0];
                           setCustomUserName(name);
                           try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -11609,7 +11609,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       <UserProfileModal
         isOpen={isUserProfileModalOpen}
         onClose={() => setIsUserProfileModalOpen(false)}
-        SupabaseUser={SupabaseUser}
+        firebaseUser={firebaseUser}
         customUserName={customUserName}
         onUpdateCustomUserName={(name) => {
           setCustomUserName(name);
