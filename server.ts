@@ -392,6 +392,65 @@ Rules for Prompt Engineering:
   // In-memory cache for generated TTS audio to minimize quota usage & eliminate latency
   const ttsAudioCache = new Map<string, { audio: string; sampleRate: number; mimeType: string; format: 'pcm' | 'mp3'; voice: string; gender?: string; pitchDetune?: number; studio?: boolean; fallback?: boolean }>();
 
+  // MI Assistant speech output: use only AI Teacher's Gemini female voice (Kore).
+  // This is a separate TTS route; transcription and live voice routes remain unchanged.
+  const teacherTtsAudioCache = new Map<string, { audioBase64: string; mimeType: string }>();
+  app.post('/api/teacher-tts', async (req, res) => {
+    const { text, style = 'Warm, clear, friendly female teacher voice; natural Hindi and English pronunciation.' } = req.body || {};
+    if (typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ success: false, error: 'Text prompt is required.' });
+    }
+    const cleanText = text
+      .replace(/```[\s\S]*?```/g, ' Code snippet. ')
+      .replace(/https?:\/\/\S+/g, ' link ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[#*`_~\[\]()\\>{}]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 4000);
+    if (!cleanText) return res.status(400).json({ success: false, error: 'No readable text.' });
+
+    const cacheKey = cleanText.toLowerCase();
+    const cached = teacherTtsAudioCache.get(cacheKey);
+    if (cached) return res.json({ success: true, ...cached, model: 'gemini-3.8-flash-tts (cached)', voice: 'Kore' });
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({ success: false, error: 'MI Assistant Render backend mein GEMINI_API_KEY set nahi hai.' });
+    }
+
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash-tts',
+        contents: [{
+          role: 'user',
+          parts: [{ text: cleanText, speechMetadata: { style } }]
+        }],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Kore' }
+            }
+          }
+        }
+      });
+      const audioPart = response.candidates?.[0]?.content?.parts?.find((part: any) => part.inlineData?.data)?.inlineData;
+      if (!audioPart?.data) throw new Error('Gemini TTS ne audio return nahi kiya.');
+      const payload = { audioBase64: audioPart.data, mimeType: audioPart.mimeType || 'audio/wav' };
+      teacherTtsAudioCache.set(cacheKey, payload);
+      if (teacherTtsAudioCache.size > 100) {
+        const oldestKey = teacherTtsAudioCache.keys().next().value;
+        if (oldestKey) teacherTtsAudioCache.delete(oldestKey);
+      }
+      return res.json({ success: true, ...payload, model: 'gemini-3.8-flash-tts', voice: 'Kore' });
+    } catch (error: any) {
+      console.error('[Teacher TTS] Gemini audio generation failed:', error?.message || error);
+      return res.status(502).json({ success: false, error: error?.message || 'Teacher voice generate nahi ho saki.' });
+    }
+  });
+
   // Sarvam AI Authentic Indian Voice Speakers (Bulbul v3 Model)
   const SARVAM_VOICE_SPEAKERS = [
     'simran', 'aditya', 'priya', 'rahul', 'kavya', 'ishita',
