@@ -153,3 +153,76 @@ export async function retrieveOrGenerateUserPassword(_email: string): Promise<st
 }
 
 
+
+
+// Supabase-backed data layer replacing the former Firestore collections.
+export const db = {};
+type DocRef = { collection: string; id: string };
+type QueryRef = { collection: string; filters: Array<{ field: string; value: unknown }>; id?: string };
+export function collection(_db: unknown, name: string): QueryRef { return { collection: name, filters: [] }; }
+export function doc(_db: unknown, name: string, id: string): DocRef { return { collection: name, id }; }
+export function where(field: string, _op: '==', value: unknown) { return { field, value }; }
+export function query(ref: QueryRef, ...filters: Array<{ field: string; value: unknown }>): QueryRef {
+  return { ...ref, filters: [...ref.filters, ...filters] };
+}
+function snapshot(row: any) {
+  return { id: row?.record_id || '', exists: () => !!row, data: () => row?.data || {} };
+}
+async function readRecords(ref: QueryRef) {
+  let request = supabase.from('cloud_records').select('record_id,data').eq('collection_name', ref.collection);
+  if (ref.id) request = request.eq('record_id', ref.id);
+  for (const filter of ref.filters) request = request.eq(`data->>${filter.field}`, String(filter.value));
+  const { data, error } = await request;
+  if (error) throw error;
+  return data || [];
+}
+export async function getDoc(ref: DocRef) {
+  const { data, error } = await supabase.from('cloud_records').select('record_id,data')
+    .eq('collection_name', ref.collection).eq('record_id', ref.id).maybeSingle();
+  if (error) throw error;
+  return snapshot(data);
+}
+export async function safeSetDoc(ref: DocRef, value: Record<string, any>, options?: { merge?: boolean }) {
+  let payload = value;
+  if (options?.merge) {
+    const current = await getDoc(ref);
+    if (current.exists()) payload = { ...current.data(), ...value };
+  }
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const userId = sessionData.session?.user.id;
+  if (!userId) throw new Error('Please sign in to save your data.');
+  const { error } = await supabase.from('cloud_records').upsert({
+    user_id: userId, collection_name: ref.collection, record_id: ref.id,
+    data: payload, updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id,collection_name,record_id' });
+  if (error) throw error;
+}
+export async function deleteDoc(ref: DocRef) {
+  const { error } = await supabase.from('cloud_records').delete()
+    .eq('collection_name', ref.collection).eq('record_id', ref.id);
+  if (error) throw error;
+}
+export function onSnapshot(ref: QueryRef | DocRef, onNext: (value: any) => void, onError?: (error: any) => void) {
+  const queryRef: QueryRef = 'id' in ref ? { collection: ref.collection, filters: [], id: ref.id } : ref;
+  let alive = true;
+  const refresh = async () => {
+    try {
+      const rows = await readRecords(queryRef);
+      if (!alive) return;
+      if (queryRef.id) onNext(snapshot(rows[0] || null));
+      else onNext({ forEach: (callback: (item: any) => void) => rows.forEach(row => callback(snapshot(row))) });
+    } catch (error) { if (alive) onError?.(error); }
+  };
+  void refresh();
+  const channel = supabase.channel(`cloud-records-${queryRef.collection}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cloud_records', filter: `collection_name=eq.${queryRef.collection}` }, refresh)
+    .subscribe();
+  return () => { alive = false; void supabase.removeChannel(channel); };
+}
+export function sanitizeForFirestore<T>(value: T): T { return value; }
+export const isFirestoreQuotaExceeded = false;
+export enum OperationType { CREATE='create', UPDATE='update', DELETE='delete', LIST='list', GET='get', WRITE='write' }
+export function handleFirestoreError(error: unknown, _operation: OperationType, path: string) {
+  console.warn('Supabase data operation failed:', path, error);
+}
