@@ -10,6 +10,17 @@ if (!supabaseUrl || !supabaseAnonKey) {
 let cachedGoogleAccessToken: string | null = null;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  // Explicitly preserve the Supabase publishable/anon key on every API request.
+  // This is a defensive fallback for environments where a fetch wrapper drops
+  // the apikey header before the request reaches Supabase.
+  global: {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(input instanceof Request ? input.headers : undefined);
+      new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+      if (!headers.has('apikey')) headers.set('apikey', supabaseAnonKey);
+      return fetch(input, { ...init, headers });
+    },
+  },
   auth: {
     persistSession: true,
     autoRefreshToken: true,
