@@ -131,8 +131,18 @@ export async function signInWithGoogleTokenFromUrl() {
   return { user: null };
 }
 
-export async function getGoogleAuthUrl() {
-  return signInWithGoogle();
+export async function getGoogleAuthUrl(): Promise<string> {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin,
+      queryParams: { prompt: 'select_account' },
+      skipBrowserRedirect: true,
+    },
+  });
+  if (error) throw error;
+  if (!data.url) throw new Error('Google sign-in URL generate nahi hua.');
+  return data.url;
 }
 
 export async function checkIfEmailRegistered(email: string): Promise<boolean> {
