@@ -18,15 +18,13 @@ export const requireAuth = async (
 
   const token = authHeader.slice(7).trim();
   try {
-    // Existing Firebase sessions continue to work.
     const decodedToken = await adminAuth.verifyIdToken(token);
     req.user = decodedToken;
     return next();
   } catch (firebaseError) {
-    // The embedded Builder can also receive a Supabase access token.
-    // Validate it remotely with Supabase Auth; never trust locally decoded JWT claims.
+    // Also accept Supabase access tokens, but only after Supabase Auth verifies them.
     try {
-      const supabaseUrl = String(process.env.VITE_SUPABASE_URL || '').replace(/\\/+$/, '');
+      const supabaseUrl = String(process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
       const supabaseKey = String(process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '');
       if (!supabaseUrl || !supabaseKey) throw new Error('Supabase auth validation is not configured');
 
