@@ -3181,7 +3181,7 @@ Showing lines 1 to 200
       const response = await fetch(useTeacherVoice ? '/api/teacher-tts' : '/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(useTeacherVoice ? { text: cleanText } : { text: cleanText, voice: targetVoice })
+        body: JSON.stringify(useTeacherVoice ? { text: cleanText } : { text: cleanText, voice: targetVoice, language: appLanguage })
       });
 
       const data = await response.json().catch(() => ({}));
@@ -3247,16 +3247,17 @@ Showing lines 1 to 200
       } else if (useTeacherVoice) {
         throw new Error('AI Teacher voice se audio generate nahi hua.');
       } else {
-        speakInstantBrowserSpeech(cleanText, messageId, sessionToken, targetVoice);
+        throw new Error(data?.error || 'Jarvis AI voice se audio generate nahi hua.');
       }
     } catch (err: any) {
-      console.warn(useTeacherVoice ? '[Teacher TTS] Playback failed:' : 'TTS fetch/playback notice:', err?.message || err);
+      console.warn(useTeacherVoice ? '[Teacher TTS] Playback failed:' : '[Jarvis TTS] Playback failed:', err?.message || err);
       if (activeAudioSessionRef.current === sessionToken) {
-        if (useTeacherVoice) {
-          setSpeakingMessageId(null);
-          setIsWebAudioSpeaking(false);
-        } else {
-          speakInstantBrowserSpeech(cleanText, messageId, sessionToken, targetVoice);
+        setSpeakingMessageId(null);
+        setIsWebAudioSpeaking(false);
+        if (!useTeacherVoice) {
+          const message = err?.message || 'Jarvis AI voice abhi available nahi hai.';
+          setTtsError(message);
+          showPremiumAlert(message, 'Jarvis Voice', 'error');
         }
       }
     }
