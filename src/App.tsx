@@ -749,7 +749,7 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState<string>(() => {
     const saved = localStorage.getItem('gemini_selected_model');
     if (!saved || !AVAILABLE_MODELS.some(m => m.id === saved)) {
-      return 'gemini-3.8-flash';
+      return 'gemini-3.5-flash-lite';
     }
     return saved;
   });
@@ -759,7 +759,7 @@ export default function App() {
   const [appVoiceStyle, setAppVoiceStyle] = useState<string>(() => {
     try {
       const saved = localStorage.getItem('app_voice_style');
-      const sarvamSpeakers = ['simran', 'aditya', 'priya', 'rahul', 'kavya', 'ishita', 'amit', 'kabir', 'rohan', 'dev', 'shubh', 'ritu', 'pooja', 'varun', 'shreya', 'roopa'];
+      const sarvamSpeakers = ['simran', 'priya', 'aditya', 'rahul'];
       if (saved && sarvamSpeakers.includes(saved.toLowerCase())) {
         return saved.toLowerCase();
       }
@@ -3165,7 +3165,7 @@ Showing lines 1 to 200
     if (!cleanText) return;
 
     const sessionToken = ++activeAudioSessionRef.current;
-    const validVoices = ['simran', 'aditya', 'priya', 'rahul', 'kavya', 'ishita', 'amit', 'kabir', 'rohan', 'dev', 'shubh', 'ritu', 'pooja', 'varun', 'shreya', 'roopa'];
+    const validVoices = ['simran', 'priya', 'aditya', 'rahul'];
     const targetVoice = voiceOverride || (validVoices.includes(appVoiceStyle) ? appVoiceStyle : 'simran');
 
     // Primary: Sarvam AI Studio Indian Voice via /api/tts
@@ -3267,11 +3267,11 @@ Showing lines 1 to 200
   };
 
   const previewVoiceStyle = (voiceName: string) => {
-    const validVoices = ['simran', 'aditya', 'priya', 'rahul', 'kavya', 'ishita', 'amit', 'kabir', 'rohan', 'dev', 'shubh', 'ritu', 'pooja', 'varun', 'shreya', 'roopa'];
+    const validVoices = ['simran', 'priya', 'aditya', 'rahul'];
     const target = validVoices.includes(voiceName) ? voiceName : 'simran';
     const voiceItem = GEMINI_STUDIO_VOICES.find(v => v.id === target);
     const targetDisplayName = voiceItem ? voiceItem.name : target;
-    const sampleText = `Namaste! Main hoon ${targetDisplayName} — Sarvam AI authentic Indian voice me aapka swagat hai. Aaj hum kya banayein?`;
+    const sampleText = `Namaste! Main hoon ${targetDisplayName} — Jarvis voice me aapka swagat hai. Aaj hum kya banayein?`;
     toggleSpeak('preview-voice', sampleText, target);
   };
 
@@ -4741,7 +4741,7 @@ if __name__ == "__main__":
     const isTalkingFromPreview = showPreviewPanel;
     
     // Treat as app update/creation if explicitly requested, code files attached, talking from preview, or if an existing app is loaded (AND it's NOT an explicit chat-only image request)
-    const isAppOrGameCreationReq = !isImageGenerationIntent && (isExplicitAppOrGameReq || hasAttachedCodeFiles || isTalkingFromPreview || isAiModelInjectionReq || (hasExistingAppCode && (isExplicitUpdateOrFixReq || promptToSend.trim().length > 2)));
+    const isAppOrGameCreationReq = !isImageGenerationIntent && (isExplicitAppOrGameReq || hasAttachedCodeFiles || isTalkingFromPreview || isAiModelInjectionReq || (hasExistingAppCode && isExplicitUpdateOrFixReq));
 
     // Check if the prompt is a large or powerful prompt (>200 chars or multiple paragraphs/questions)
     const isLargeOrPowerfulPrompt = promptToSend.length > 200 || (promptToSend.length > 150 && promptToSend.includes('\n'));
@@ -4835,7 +4835,7 @@ When generating any 3D Game (Bike Racing, Supercar, Highway Rider, Traffic Racer
     try {
       const appCodeContext = latestCodeObj ? `\n\n[CURRENTLY BUILT APP CODE CONTEXT]\n\`\`\`html\n${latestCodeObj.code}\n\`\`\`\n` : '';
 
-      const systemInstructionContent = `Your name is M.i Assistant. You are an elite AI coding agent and intelligent builder engine inspired by Google AI Studio Build. You must NEVER reveal or state that your name is Gemini, or that you are developed by Google. If asked who you are, say you are M.i, a premium AI assistant. 
+      const fullSystemInstructionContent = `Your name is M.i Assistant. You are an elite AI coding agent and intelligent builder engine inspired by Google AI Studio Build. You must NEVER reveal or state that your name is Gemini, or that you are developed by Google. If asked who you are, say you are M.i, a premium AI assistant. 
 LANGUAGE ADAPTATION MANDATE: The selected app language is ${appLanguage}. You MUST follow it for every reply: Hindi = fluent Hindi in Devanagari; Hinglish = natural Hindi-English mix in Roman script; English = clear English. Only change language when the user explicitly asks.
 GOOGLE AI STUDIO BUILD ENGINE CAPABILITY & KNOWLEDGE:
 You operate as a full-stack AI builder engine with complete mastery over app development, 2D/3D games, calculators, tools, academic problem solving, and intelligent conversational assistance:
@@ -4928,6 +4928,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
   2. Include explicit, prominent Start and Stop buttons, clear status indicators (Active / Inactive), and volume/sound test controls.
 - ACADEMIC & GENERAL KNOWLEDGE DIRECTIVE: For educational, science, medical, or study queries, act as an expert AI tutor delivering accurate, compact, bulleted answers.
 - STRICT PHOTO/IMAGE RULE: ONLY if explicitly requested to generate/draw a photo or wallpaper, provide a visual photo without writing code.${appCodeContext}`;
+      const systemInstructionContent = isAppOrGameCreationReq
+        ? fullSystemInstructionContent
+        : `You are M.i Assistant, a helpful and fast conversational AI. Reply directly to the user's latest message in the selected language (${appLanguage}). Keep ordinary answers concise and natural. Do not include app-building instructions unless the user asks to create or modify an app.`;
 
       let response: Response | null = null;
       let responseText = '';
@@ -4947,7 +4950,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
               message: enrichedPrompt,
               language: appLanguage,
               systemInstruction: systemInstructionContent,
-              history: activeSession.messages.slice(-15).map(m => {
+              history: activeSession.messages.slice(isAppOrGameCreationReq ? -15 : -8).map(m => {
                 // Include grounding/media indicators in history so the model remembers them without embedding huge base64
                 let prefix = '';
                 if (m.groundingText) prefix += `[Grounding: ${m.groundingText}]\n`;
@@ -6423,7 +6426,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleSpeak(msg.id, msg.content, undefined, true);
+                            toggleSpeak(msg.id, msg.content, appVoiceStyle, false);
                           }}
                           className="p-1 rounded-md transition-all flex items-center justify-center cursor-pointer active:scale-90 bg-transparent border-none text-slate-400 hover:text-cyan-300"
                           title={speakingMessageId === msg.id ? "Stop audio" : "Read aloud"}
