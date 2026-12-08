@@ -106,6 +106,61 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
 .validation-toast-message{min-width:0}
 #appCategory.invalid-field{border-color:#f87171!important;box-shadow:0 0 0 3px rgba(248,113,113,.12)}
 @media(max-width:420px){.validation-toast{font-size:12px;padding:9px 12px;gap:8px;border-radius:10px}}
+/* Compact premium mobile UI — smaller cards, controls and typography */
+@media(max-width:600px){
+  body{padding:7px!important;font-size:12px!important}
+  .wrap{max-width:100%!important;width:100%!important}
+  .hero{padding:12px!important;margin-bottom:9px!important;border-radius:14px!important}
+  .hero-top{margin-bottom:8px!important}
+  .hero h1{font-size:18px!important;line-height:1.2!important;margin-bottom:4px!important}
+  .hero p{font-size:11px!important;line-height:1.35!important}
+  .tag{font-size:10px!important;padding:3px 7px!important;margin-bottom:6px!important}
+  .language-control{padding:6px 8px!important;gap:5px!important;border-radius:9px!important}
+  .language-label{font-size:10px!important}
+  .language-control .custom-select-trigger{min-height:31px!important;padding:5px 24px 5px 7px!important;font-size:11px!important}
+  .language-control .custom-select-menu{max-height:48vh!important}
+  .language-control .custom-select-option{min-height:34px!important;padding:8px!important;font-size:11px!important}
+  .page-nav{gap:6px!important;margin-bottom:9px!important}
+  .page-nav-btn{min-height:35px!important;padding:7px 8px!important;border-radius:9px!important;font-size:11px!important}
+  .panel{padding:10px!important;margin:8px 0!important;border-radius:12px!important}
+  .panel h2{font-size:14px!important;margin-bottom:9px!important}
+  .grid{gap:7px!important}
+  label{font-size:11px!important;margin:5px 0 4px!important}
+  input,select{min-height:35px!important;padding:8px!important;border-radius:8px!important;font-size:12px!important}
+  input[type=color]{height:36px!important}
+  .custom-select-trigger{min-height:37px!important;padding:8px 32px 8px 10px!important;border-radius:9px!important;font-size:12px!important}
+  .custom-select-option{min-height:36px!important;padding:8px 10px!important;font-size:12px!important}
+  .hint,.section-note{font-size:10px!important;line-height:1.35!important}
+  .checks{gap:6px!important}
+  .check{padding:7px!important;gap:6px!important;border-radius:8px!important}
+  .check label{font-size:10px!important}
+  .btn{margin-top:9px!important;padding:11px!important;min-height:40px!important;border-radius:9px!important;font-size:13px!important}
+  .status{padding:8px!important;margin-top:8px!important;font-size:11px!important;border-radius:8px!important}
+  .app{flex-direction:row!important;align-items:center!important;gap:7px!important;padding:9px!important;margin:6px 0!important;border-radius:9px!important}
+  .app small{font-size:10px!important;margin-top:3px!important}
+  .app a{font-size:11px!important}
+  .delete-btn{padding:5px 7px!important;font-size:10px!important;margin-left:4px!important}
+  .download-link{padding:8px 10px!important;font-size:11px!important;margin:5px 5px 0 0!important}
+  .wizard-top{padding:10px!important;margin-bottom:9px!important;border-radius:12px!important}
+  .wizard-progress-label{font-size:11px!important}
+  .wizard-progress-track{margin:8px 0!important;height:5px!important}
+  .wizard-nav{margin-top:10px!important;gap:7px!important}
+  .wizard-nav .btn{min-height:38px!important;padding:9px!important;font-size:12px!important}
+  .behaviour-inline{margin-top:10px!important;padding:9px!important;border-radius:10px!important}
+  .behaviour-inline h3,.apps-library h3{font-size:12px!important;margin-bottom:8px!important}
+  .review-card{gap:6px!important;padding:9px!important;margin:8px 0!important;border-radius:10px!important}
+  .review-row{gap:7px!important;font-size:11px!important}
+  .upload-card{min-height:58px!important;padding:8px!important;gap:7px!important;border-radius:10px!important}
+  .upload-symbol{width:32px!important;height:32px!important;flex-basis:32px!important;font-size:18px!important}
+  .upload-copy strong{font-size:11px!important}
+  .upload-copy small{font-size:9px!important}
+  .upload-action{padding:6px 7px!important;font-size:10px!important}
+  .foot{padding:10px!important;font-size:10px!important}
+  .modal-backdrop{padding:10px!important}
+  .premium-modal{padding:15px!important;border-radius:14px!important}
+}
+
+
 </style></head>
 <body><div id="validationToast" class="validation-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="validation-toast-icon" aria-hidden="true">!</span><span class="validation-toast-message" id="validationToastMessage">Please check the required field.</span></div><main class="wrap">
 <header class="hero"><div class="hero-top"><div class="language-control notranslate" translate="no"><span aria-hidden="true">🌐</span><label class="language-label" for="pageLanguage">भाषा / Language</label><select id="pageLanguage" aria-label="Choose language"><option value="hi">हिन्दी</option><option value="hinglish" selected>Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="or">ଓଡ଼ିଆ</option><option value="as">অসমীয়া</option><option value="ur">اردو</option><option value="sa">संस्कृतम्</option><option value="kok">कोंकणी</option><option value="mni">মৈতৈলোন্</option><option value="ne">नेपाली</option><option value="ks">कॉशुर</option><option value="sd">سنڌي</option><option value="doi">डोगरी</option><option value="brx">बड़ो</option><option value="sat">संताली</option></select></div></div><h1>My App Builder</h1><p>Apni website ko Android app mein badlein. App identity, icon, splash screen, navigation, native permissions aur build options ek jagah set karein.</p><div id="google_translate_element" aria-hidden="true"></div></header>
