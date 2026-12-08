@@ -4965,7 +4965,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   content: prefix + m.content
                 };
               }),
-              model: selectedModel
+              model: isAppOrGameCreationReq ? selectedModel : 'gemini-3.5-flash-lite'
             }),
           });
 
