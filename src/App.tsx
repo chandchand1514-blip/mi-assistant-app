@@ -10385,7 +10385,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           setAuthLoading(true);
                           setAuthError(null);
                           try {
-                            const res = await loginWithGoogleRedirect();
+                            const res = await signInWithGoogleRedirect();
                             if (res?.user) {
                               setfirebaseUser(res.user);
                               const name = res.user.displayName || res.user.email?.split('@')[0] || 'Google User';
