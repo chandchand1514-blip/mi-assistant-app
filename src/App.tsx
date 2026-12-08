@@ -2779,7 +2779,7 @@ Showing lines 1 to 200
       role: 'Warm & Natural (Default)',
       gender: 'Female',
       desc: 'Clear, natural, warm & friendly Indian conversational voice (Hindi, Hinglish & English)',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'priya',
@@ -2789,7 +2789,7 @@ Showing lines 1 to 200
       role: 'Expressive & Cheerful',
       gender: 'Female',
       desc: 'Upbeat, friendly, pleasant & vibrant tone for everyday conversations',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'kavya',
@@ -2799,7 +2799,7 @@ Showing lines 1 to 200
       role: 'Melodic & Sweet',
       gender: 'Female',
       desc: 'Soft, polite, melodic & soothing conversational delivery',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'ishita',
@@ -2809,7 +2809,7 @@ Showing lines 1 to 200
       role: 'Professional Assistant',
       gender: 'Female',
       desc: 'Crisp, articulate, polished & executive assistant voice',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'ritu',
@@ -2819,7 +2819,7 @@ Showing lines 1 to 200
       role: 'Dynamic & Lively',
       gender: 'Female',
       desc: 'Energetic, fast, engaging & fluent conversational speaker',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'pooja',
@@ -2829,7 +2829,7 @@ Showing lines 1 to 200
       role: 'Gentle & Comforting',
       gender: 'Female',
       desc: 'Gentle, polite, calm & comforting Indian voice tone',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'shreya',
@@ -2839,7 +2839,7 @@ Showing lines 1 to 200
       role: 'Bright & Radiant',
       gender: 'Female',
       desc: 'Warm, clear & modern storytelling voice with expressive cadence',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     {
       id: 'roopa',
@@ -2849,7 +2849,7 @@ Showing lines 1 to 200
       role: 'Mature & Composed',
       gender: 'Female',
       desc: 'Composed, caring, mature & authentic Hindi narration tone',
-      badge: 'Sarvam Female'
+      badge: 'Jarvis Female'
     },
     // --- MALE SARVAM VOICES ---
     {
@@ -2860,7 +2860,7 @@ Showing lines 1 to 200
       role: 'Dynamic Lead Male',
       gender: 'Male',
       desc: 'Energetic, confident, clear & crisp Indian male conversational voice',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'rahul',
@@ -2870,7 +2870,7 @@ Showing lines 1 to 200
       role: 'Youthful & Modern',
       gender: 'Male',
       desc: 'Modern, friendly, relatable & relaxed conversational companion',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'amit',
@@ -2880,7 +2880,7 @@ Showing lines 1 to 200
       role: 'Commanding & Strong',
       gender: 'Male',
       desc: 'Direct, confident, commanding & professional male presence',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'kabir',
@@ -2890,7 +2890,7 @@ Showing lines 1 to 200
       role: 'Thoughtful & Deep',
       gender: 'Male',
       desc: 'Deep, resonant, contemplative & thoughtful storytelling delivery',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'rohan',
@@ -2900,7 +2900,7 @@ Showing lines 1 to 200
       role: 'Warm & Natural Male',
       gender: 'Male',
       desc: 'Smooth, natural, approachable & balanced male tone',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'dev',
@@ -2910,7 +2910,7 @@ Showing lines 1 to 200
       role: 'Deep Baritone',
       gender: 'Male',
       desc: 'Rich, resonant & grounded baritone voice with executive clarity',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'shubh',
@@ -2920,7 +2920,7 @@ Showing lines 1 to 200
       role: 'Calm & Gentle',
       gender: 'Male',
       desc: 'Pleasant, gentle, calm & soothing male narration cadence',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     },
     {
       id: 'varun',
@@ -2930,7 +2930,7 @@ Showing lines 1 to 200
       role: 'Crisp & Charismatic',
       gender: 'Male',
       desc: 'Sharp, dynamic, upbeat & charismatic male speaker',
-      badge: 'Sarvam Male'
+      badge: 'Jarvis Male'
     }
   ] as const;
 
