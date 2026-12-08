@@ -145,10 +145,10 @@ export async function getGoogleAuthUrl(): Promise<string> {
   return data.url;
 }
 
-export async function checkIfEmailRegistered(email: string): Promise<boolean> {
-  const { data, error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: false } });
-  if (error && /not found|user not found/i.test(error.message)) return false;
-  return !error && !!data;
+export async function checkIfEmailRegistered(_email: string): Promise<boolean> {
+  // Supabase intentionally prevents public account enumeration. Continue with the
+  // password-reset flow; Supabase will send a reset email only for eligible accounts.
+  return true;
 }
 
 export async function resetPasswordWithNewPassword(_email: string, newPass: string) {
