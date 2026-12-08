@@ -769,7 +769,7 @@ Rules for Prompt Engineering:
   app.get('/api/export-source-zip', handleDownloadSourceZip);
   app.get('/MI-Assistant-Full-Source-Code.zip', handleDownloadSourceZip);
 
-  // Cloud SQL Database Routes (Secured with Firebase Auth)
+  // Cloud SQL Database Routes (Secured with Supabase Auth)
   app.post('/api/db/sync-user', requireAuth, async (req: AuthRequest, res) => {
     try {
       const uid = req.user?.uid;
@@ -2151,7 +2151,7 @@ Rules for Prompt Engineering:
   });
 
   // Published apps are persisted by the app's existing server-side JSON store.
-  // Firebase/Firestore is not used by this service.
+  // Supabase is the authentication provider; published apps use the local server store.
   const PUBLISHED_FILE = path.join(process.cwd(), 'published_apps.json');
   let memoryPublishedCache: any[] = [];
   try {
