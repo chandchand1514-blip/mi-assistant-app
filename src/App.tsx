@@ -3263,8 +3263,9 @@ Showing lines 1 to 200
     }
   };
 
-  const speakText = (text: string, voiceOverride?: string) => {
-    toggleSpeak('speak-' + Date.now(), text, voiceOverride);
+  const speakText = (text: string) => {
+    // MI Assistant uses the same Gemini AI Teacher voice for every spoken response.
+    toggleSpeak('speak-' + Date.now(), text, undefined, true);
   };
 
   const previewVoiceStyle = (voiceName: string) => {
@@ -6427,7 +6428,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleSpeak(msg.id, msg.content, appVoiceStyle, false);
+                            toggleSpeak(msg.id, msg.content, undefined, true);
                           }}
                           className="p-1 rounded-md transition-all flex items-center justify-center cursor-pointer active:scale-90 bg-transparent border-none text-slate-400 hover:text-cyan-300"
                           title={speakingMessageId === msg.id ? "Stop audio" : "Read aloud"}
