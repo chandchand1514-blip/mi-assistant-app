@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 const configuredSupabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 // The Supabase project URL must be the project root, not its REST API path.
 // Normalize accidental /rest/v1 suffixes so Auth routes resolve to /auth/v1.
-const supabaseUrl = configuredSupabaseUrl?.replace(/\\/+$/, '').replace(/\\/rest\\/v1$/i, '');
+const supabaseUrl = configuredSupabaseUrl?.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 if (!supabaseUrl || !supabaseAnonKey) {
