@@ -169,27 +169,16 @@ export async function loginWithGoogle() {
  * Does NOT reload the M.i Assistant app, avoiding popup blockers and webview glitches.
  */
 export async function loginWithGoogleRedirect() {
-  // Start OAuth directly from the user's button tap. Firebase popup auth is more reliable
-  // on mobile Chrome than opening a second window manually or starting a redirect late.
+  // On regular mobile/desktop browsers, use Firebase's same-tab redirect flow.
+  // It does not depend on popup permissions and returns through Firebase's auth handler.
   try {
-    return await loginWithGoogle();
+    await signInWithRedirect(auth, googleProvider);
+    return { user: null, redirecting: true };
   } catch (error: any) {
-    const code = String(error?.code || '');
-    // If the browser blocks the popup, fall back to Firebase's full-page redirect flow.
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-      try {
-        await signInWithRedirect(auth, googleProvider);
-        return { user: null, redirecting: true };
-      } catch (redirectError) {
-        console.error("Firebase Google redirect fallback failed:", redirectError);
-        throw redirectError;
-      }
-    }
-    console.error("Firebase Google popup sign-in failed:", error);
+    console.error("Firebase Google redirect sign-in failed:", error?.code, error?.message || error);
     throw error;
   }
 }
-
 /**
  * Official Google OAuth Account Chooser URL.
  * Points directly to accounts.google.com/v3/signin/accountchooser so ONLY Google's official account selector
