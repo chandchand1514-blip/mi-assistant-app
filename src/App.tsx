@@ -10531,10 +10531,6 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         <span>{authLoading ? 'Signing in...' : 'Continue with Google'}</span>
                       </button>
 
-                      {/* Official Google Identity Services Button Container */}
-                      <div className="space-y-1">
-                        <div id="google-gsi-btn-container" className="w-full min-h-[40px] flex items-center justify-center rounded-xl overflow-hidden"></div>
-                      </div>
                     </div>
                   )}
                 </div>
