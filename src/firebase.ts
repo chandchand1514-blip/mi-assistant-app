@@ -258,15 +258,23 @@ export async function loginWithGoogle() {
  * Does NOT reload the M.i Assistant app, avoiding popup blockers and webview glitches.
  */
 export async function loginWithGoogleRedirect() {
+  // Start OAuth directly from the user's button tap. Firebase popup auth is more reliable
+  // on mobile Chrome than opening a second window manually or starting a redirect late.
   try {
-    // Inside an iframe (e.g. AI Studio preview), redirecting the frame is blocked by Google's X-Frame-Options: DENY (403 error).
-    // Use popup instead so authentication completes safely without breaking the preview frame.
-    if (typeof window !== 'undefined' && window.self !== window.top) {
-      return await loginWithGoogle();
-    }
-    await signInWithRedirect(auth, googleProvider);
+    return await loginWithGoogle();
   } catch (error: any) {
-    console.error("Firebase Redirect Error:", error);
+    const code = String(error?.code || '');
+    // If the browser blocks the popup, fall back to Firebase's full-page redirect flow.
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return { user: null, redirecting: true };
+      } catch (redirectError) {
+        console.error("Firebase Google redirect fallback failed:", redirectError);
+        throw redirectError;
+      }
+    }
+    console.error("Firebase Google popup sign-in failed:", error);
     throw error;
   }
 }
