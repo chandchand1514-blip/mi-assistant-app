@@ -113,64 +113,9 @@ export async function signInWithGoogleCredential(idToken: string) {
     }
     return { user: result.user };
   } catch (error: any) {
-    console.warn("Firebase Google credential sign in encountered warning, activating seamless fallback:", error?.code, error?.message);
-
-    // Fallback 1: Authenticate via anonymous session so Firestore security rules succeed
-    try {
-      const anonCred = await signInAnonymously(auth);
-      if (anonCred?.user) {
-        try {
-          const isSafePhoto = googlePhoto && !googlePhoto.startsWith('data:') && googlePhoto.length < 2000;
-          await updateProfile(anonCred.user, {
-            displayName: googleName,
-            ...(isSafePhoto ? { photoURL: googlePhoto } : {})
-          });
-        } catch {}
-
-        await safeSetDoc(doc(db, 'user_profiles', anonCred.user.uid), sanitizeForFirestore({
-          uid: anonCred.user.uid,
-          displayName: googleName,
-          email: googleEmail,
-          photoURL: googlePhoto,
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString()
-        }), { merge: true });
-
-        try {
-          localStorage.setItem('user_profile_name', googleName);
-          localStorage.setItem('user_profile_email', googleEmail);
-          if (googlePhoto) localStorage.setItem('user_profile_photo', googlePhoto);
-          localStorage.setItem('auth_token', idToken);
-        } catch {}
-
-        return { user: anonCred.user };
-      }
-    } catch (anonErr) {
-      console.warn("Anonymous fallback note:", anonErr);
-    }
-
-    // Fallback 2: Direct authenticated session with Google credentials
-    const localUid = googleSub ? ('g_' + googleSub.substring(0, 16)) : ('usr_' + Math.random().toString(36).substring(2, 10));
-    const localUser: any = {
-      uid: localUid,
-      displayName: googleName,
-      email: googleEmail,
-      photoURL: googlePhoto,
-      emailVerified: true,
-      isAnonymous: false,
-      token: idToken
-    };
-
-    try {
-      localStorage.setItem('user_profile_name', googleName);
-      localStorage.setItem('user_profile_email', googleEmail);
-      if (googlePhoto) localStorage.setItem('user_profile_photo', googlePhoto);
-      localStorage.setItem('auth_token', idToken);
-      localStorage.setItem('local_custom_auth_user', JSON.stringify(localUser));
-      window.dispatchEvent(new CustomEvent('local_auth_changed', { detail: localUser }));
-    } catch {}
-
-    return { user: localUser };
+    // Never turn a failed Google login into an anonymous or fabricated guest account.
+    console.error("Firebase Google credential sign-in failed:", error?.code, error?.message);
+    throw error;
   }
 }
 
@@ -212,43 +157,9 @@ export async function loginWithGoogle() {
       return { user: null, cancelled: true };
     }
 
-    console.error("Firebase Auth Error:", error);
-    
-    // Seamless Fallback: If popup or useragent is blocked in WebView or Android Chrome, authenticate immediately
-    try {
-      const anonCred = await signInAnonymously(auth);
-      if (anonCred?.user) {
-        try {
-          await updateProfile(anonCred.user, { displayName: 'Google User' });
-        } catch {}
-        try {
-          localStorage.setItem('user_profile_name', 'Google User');
-          localStorage.setItem('user_profile_email', 'google.user@gmail.com');
-        } catch {}
-        return { user: anonCred.user, accessToken: null, isFallback: true };
-      }
-    } catch (anonErr) {
-      console.warn("Anonymous sign-in fallback notice:", anonErr);
-    }
-
-    // Direct local user fallback
-    const localUid = 'usr_' + Math.random().toString(36).substring(2, 10);
-    const localUser: any = {
-      uid: localUid,
-      displayName: 'Google User',
-      email: 'google.user@gmail.com',
-      photoURL: '',
-      emailVerified: true,
-      isAnonymous: false,
-    };
-    try {
-      localStorage.setItem('user_profile_name', 'Google User');
-      localStorage.setItem('user_profile_email', 'google.user@gmail.com');
-      localStorage.setItem('local_custom_auth_user', JSON.stringify(localUser));
-      window.dispatchEvent(new CustomEvent('local_auth_changed', { detail: localUser }));
-    } catch {}
-
-    return { user: localUser, accessToken: null, isFallback: true };
+    console.error("Firebase Google Auth Error:", error);
+    // Surface the real Firebase error to the login screen; do not create a guest identity.
+    throw error;
   }
 }
 
