@@ -9,8 +9,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { collection, query, where, onSnapshot, setDoc, getDoc, doc, deleteDoc } from 'firebase/firestore';
+import { onAuthStateChanged, AppUser, collection, query, where, onSnapshot, setDoc, getDoc, doc, deleteDoc } from './firebase';
 import { auth, db, loginWithGoogle, loginWithGoogleRedirect, signInWithGoogleCredential, handleRedirectResult, getGoogleAuthUrl, signInWithGoogleTokenFromUrl, signUpWithEmail, loginWithEmail, logoutUser, sendPasswordReset, resetPasswordWithNewPassword, retrieveOrGenerateUserPassword, checkIfEmailRegistered, handleFirestoreError, OperationType, sanitizeForFirestore, isFirestoreQuotaExceeded, safeSetDoc } from './firebase';
 import { GoogleChatModal } from './components/GoogleChatModal';
 import { GoogleSlidesModal } from './components/GoogleSlidesModal';
@@ -205,7 +204,7 @@ export default function App() {
 
   const activeSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
 
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<AppUser | null>(null);
   const [isGoogleAuthModalOpen, setIsGoogleAuthModalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
   const [customUserName, setCustomUserName] = useState<string>(() => {
