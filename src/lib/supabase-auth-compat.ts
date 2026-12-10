@@ -245,13 +245,8 @@ export async function updateUserProfileNameAndPhoto(name: string, photoURL?: str
   const { data, error } = await supabase.auth.updateUser(attributes as any);
   if (error) throw error;
   const user = data.user as SupabaseUserLike;
-  await supabase.from('user_profiles').upsert({
-    id: user.id,
-    email: user.email || '',
-    display_name: name,
-    ...(photoURL !== undefined ? { photo_url: photoURL } : {}),
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'id' });
+  // The auth.users trigger mirrors profile metadata into user_profiles securely.
+  // Avoid a client-side upsert that would require a broad INSERT RLS policy.
   currentUser = mapUser(user);
   try {
     localStorage.setItem('user_profile_name', name);
