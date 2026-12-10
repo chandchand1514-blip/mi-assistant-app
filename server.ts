@@ -1829,36 +1829,48 @@ Rules for Prompt Engineering:
 
   const utrSubmissionLogs: Array<{ utr: string; amount: number | string; customerName: string; timestamp: string; status: string; vercelStatus: string }> = [];
 
-  const FIREBASE_PROJECT_ID = 'fluted-voyager-004qf';
+  const SUPABASE_REST_URL = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const SUPABASE_SERVICE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '');
 
-  // Helper to sync UTR record directly with Firebase Firestore REST API
-  async function updateFirestoreUtr(utr: string, status: 'pending' | 'active' | 'approved' | 'rejected', extra: any = {}) {
+  // Server-only Supabase REST helper. Service-role credentials never reach the browser.
+  async function updateSupabaseUtr(utr: string, status: 'pending' | 'active' | 'approved' | 'rejected', extra: any = {}) {
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
+      console.warn('Supabase payment status storage is not configured.');
+      return false;
+    }
     try {
-      const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/payment_utrs/${utr}`;
-      const fields: any = {
-        utr: { stringValue: utr },
-        status: { stringValue: (status === 'approved' ? 'active' : status) },
-        updatedAt: { stringValue: new Date().toISOString() }
+      const normalizedStatus = status === 'approved' ? 'active' : status;
+      const row: Record<string, any> = {
+        utr,
+        status: normalizedStatus,
+        updated_at: new Date().toISOString(),
       };
-      if (extra.amount !== undefined) fields.amount = { integerValue: Number(extra.amount) || 19 };
-      if (extra.customerName) fields.customerName = { stringValue: String(extra.customerName) };
-      if (extra.customerPhone) fields.customerPhone = { stringValue: String(extra.customerPhone) };
-      if (extra.submittedAt) fields.submittedAt = { stringValue: String(extra.submittedAt) };
-      if (status === 'active' || status === 'approved') {
-        fields.approvedAt = { stringValue: new Date().toISOString() };
-      } else if (status === 'rejected') {
-        fields.rejectedAt = { stringValue: new Date().toISOString() };
-      }
+      if (extra.amount !== undefined) row.amount = Number(extra.amount) || 19;
+      if (extra.customerName) row.customer_name = String(extra.customerName);
+      if (extra.customerPhone) row.customer_phone = String(extra.customerPhone);
+      if (extra.submittedAt) row.submitted_at = String(extra.submittedAt);
+      if (status === 'active' || status === 'approved') row.approved_at = new Date().toISOString();
+      if (status === 'rejected') row.rejected_at = new Date().toISOString();
 
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields }),
-        signal: AbortSignal.timeout(4000)
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/payment_utrs?on_conflict=utr', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify(row),
+        signal: AbortSignal.timeout(6000),
       });
-      console.log(`Firestore document payment_utrs/${utr} updated to ${status}, HTTP ${res.status}`);
-    } catch (err: any) {
-      console.warn('Firestore REST update notice:', err?.message);
+      if (!response.ok) {
+        console.warn('Supabase payment status write failed:', response.status, await response.text());
+        return false;
+      }
+      return true;
+    } catch (error: any) {
+      console.warn('Supabase payment status write note:', error?.message);
+      return false;
     }
   }
 
@@ -1900,7 +1912,7 @@ Rules for Prompt Engineering:
       };
 
       // 1. Sync to Firebase Firestore immediately as pending
-      updateFirestoreUtr(cleanUtr, initialStatus, {
+      updateSupabaseUtr(cleanUtr, initialStatus, {
         amount: payload.amount,
         customerName: payload.customerName,
         customerPhone: payload.customerPhone,
@@ -2021,12 +2033,12 @@ Rules for Prompt Engineering:
                 record.status = 'active';
                 record.approvedAt = new Date().toISOString();
                 utrRecords.set(cleanUtr, record);
-                updateFirestoreUtr(cleanUtr, 'active');
+                updateSupabaseUtr(cleanUtr, 'active');
               } else if (data.status === 'rejected') {
                 record.status = 'rejected';
                 record.approvedAt = null;
                 utrRecords.set(cleanUtr, record);
-                updateFirestoreUtr(cleanUtr, 'rejected');
+                updateSupabaseUtr(cleanUtr, 'rejected');
               }
             }
           }
@@ -2077,7 +2089,7 @@ Rules for Prompt Engineering:
       utrRecords.set(cleanUtr, updatedRecord);
 
       // Update Firebase Firestore directly
-      updateFirestoreUtr(cleanUtr, 'active', {
+      updateSupabaseUtr(cleanUtr, 'active', {
         amount: updatedRecord.amount,
         customerName: updatedRecord.customerName,
         customerPhone: updatedRecord.customerPhone,
@@ -2160,7 +2172,7 @@ Rules for Prompt Engineering:
       });
 
       // Update Firebase Firestore directly as rejected
-      updateFirestoreUtr(cleanUtr, 'rejected', {
+      updateSupabaseUtr(cleanUtr, 'rejected', {
         amount: existing?.amount || 19,
         customerName: existing?.customerName || 'Chand Babu',
         customerPhone: existing?.customerPhone || '919876543210',
