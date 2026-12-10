@@ -57,22 +57,13 @@ async function startServer() {
         }
       }
       const supabaseUser = req.user;
-      if (!supabaseUser?.uid || !supabaseUser.email || supabaseUser.email_verified !== true) {
-        return res.status(401).json({ success: false, error: 'Verified Google account required. MI Assistant mein dobara sign in karein.' });
+      const accessToken = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+      if (!supabaseUser?.uid || !supabaseUser.email || supabaseUser.email_verified !== true || !accessToken) {
+        return res.status(401).json({ success: false, error: 'Verified Supabase account required. MI Assistant mein dobara sign in karein.' });
       }
-      const bridgeSecret = String(process.env.BUILDER_AUTH_BRIDGE_SECRET || '');
-      if (!bridgeSecret) return res.status(503).json({ success: false, error: 'Builder account sync abhi configure nahi hua.' });
-      const b64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
-      const bridgeHeader = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-      const bridgePayload = b64url(JSON.stringify({
-        iss: 'mi-assistant', sub: supabaseUser.uid, email: supabaseUser.email.toLowerCase(),
-        email_verified: true, name: supabaseUser.name || supabaseUser.email.split('@')[0],
-        iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600
-      }));
-      const bridgeInput = bridgeHeader + '.' + bridgePayload;
-      const bridgeSignature = crypto.createHmac('sha256', bridgeSecret).update(bridgeInput).digest('base64url');
-      const bridgeToken = bridgeInput + '.' + bridgeSignature;
-      const headers: Record<string, string> = { Authorization: 'Bearer ' + bridgeToken, Accept: 'application/json' };
+      // Forward the exact Supabase session token. Builder verifies it against
+      // the same Supabase project and uses auth.users.id as owner_id.
+      const headers: Record<string, string> = { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' };
       const contentType = req.get('content-type');
       if (contentType) headers['Content-Type'] = contentType;
       const method = req.method.toUpperCase();
