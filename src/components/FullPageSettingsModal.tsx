@@ -906,7 +906,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
                           <Database className="w-4 h-4 text-emerald-400" />
-                          <span>Firestore Cloud Database</span>
+                          <span>Supabase Cloud Database</span>
                         </span>
                         <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                           Connected
@@ -938,7 +938,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                     <div className="space-y-1">
                       <div className="font-bold text-xs text-rose-300">Reset Local Client Cache</div>
                       <p className="text-[11px] text-slate-400">
-                        Clears cached local preferences without deleting your Cloud Firestore database records.
+                        Clears cached local preferences without deleting your Supabase database records.
                       </p>
                     </div>
                     <button
