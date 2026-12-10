@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, X, Smartphone } from 'lucide-react';
-import { auth } from '../firebase';
+import { auth } from '../supabase';
 
 interface AppBuilderModalProps {
   isOpen: boolean;
