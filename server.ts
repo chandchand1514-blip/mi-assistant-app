@@ -56,8 +56,8 @@ async function startServer() {
           break;
         }
       }
-      const firebaseUser = req.user;
-      if (!firebaseUser?.uid || !firebaseUser.email || firebaseUser.email_verified !== true) {
+      const supabaseUser = req.user;
+      if (!supabaseUser?.uid || !supabaseUser.email || supabaseUser.email_verified !== true) {
         return res.status(401).json({ success: false, error: 'Verified Google account required. MI Assistant mein dobara sign in karein.' });
       }
       const bridgeSecret = String(process.env.BUILDER_AUTH_BRIDGE_SECRET || '');
@@ -65,8 +65,8 @@ async function startServer() {
       const b64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
       const bridgeHeader = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
       const bridgePayload = b64url(JSON.stringify({
-        iss: 'mi-assistant', sub: firebaseUser.uid, email: firebaseUser.email.toLowerCase(),
-        email_verified: true, name: firebaseUser.name || firebaseUser.email.split('@')[0],
+        iss: 'mi-assistant', sub: supabaseUser.uid, email: supabaseUser.email.toLowerCase(),
+        email_verified: true, name: supabaseUser.name || supabaseUser.email.split('@')[0],
         iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600
       }));
       const bridgeInput = bridgeHeader + '.' + bridgePayload;
@@ -1933,7 +1933,7 @@ Rules for Prompt Engineering:
         timestamp: new Date().toISOString()
       };
 
-      // 1. Sync to Firebase Firestore immediately as pending
+      // 1. Sync to Supabase immediately as pending
       updateSupabaseUtr(cleanUtr, initialStatus, {
         amount: payload.amount,
         customerName: payload.customerName,
@@ -2110,7 +2110,7 @@ Rules for Prompt Engineering:
 
       utrRecords.set(cleanUtr, updatedRecord);
 
-      // Update Firebase Firestore directly
+      // Update Supabase directly
       updateSupabaseUtr(cleanUtr, 'active', {
         amount: updatedRecord.amount,
         customerName: updatedRecord.customerName,
@@ -2193,7 +2193,7 @@ Rules for Prompt Engineering:
         vercelStatus: 'Rejected by Admin via Telegram'
       });
 
-      // Update Firebase Firestore directly as rejected
+      // Update Supabase directly as rejected
       updateSupabaseUtr(cleanUtr, 'rejected', {
         amount: existing?.amount || 19,
         customerName: existing?.customerName || 'Chand Babu',
