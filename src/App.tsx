@@ -504,23 +504,12 @@ export default function App() {
           console.error("User session cache load error:", e);
         }
       } else {
-        // Check if there is a local session
-        let localUser = null;
-        try {
-          const raw = localStorage.getItem('local_custom_auth_user');
-          if (raw) localUser = JSON.parse(raw);
-        } catch {}
-
-        if (localUser) {
-          handleLocalUser(localUser);
-        } else {
-          // Logged out - reset sessions to protect user privacy
-          setFirebaseUser(null);
-          setSessions([UNAUTHENTICATED_SESSION]);
-          setActiveSessionId('unauthenticated-session');
-          setCustomUserName('');
-          setCustomUserPhoto('');
-        }
+        // No Supabase session: never create or restore a fabricated local account.
+        setFirebaseUser(null);
+        setSessions([UNAUTHENTICATED_SESSION]);
+        setActiveSessionId('unauthenticated-session');
+        setCustomUserName('');
+        setCustomUserPhoto('');
       }
     });
 
