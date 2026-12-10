@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, RefreshCw, Send, X, ExternalLink, CheckCircle2, ShieldAlert, Users, PlusCircle } from 'lucide-react';
-import { getCachedAccessToken, loginWithGoogle, auth } from '../firebase';
+import { getCachedAccessToken, loginWithGoogle, auth } from '../supabase';
 
 interface Space {
   name: string;
