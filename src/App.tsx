@@ -1175,7 +1175,7 @@ Showing lines 1 to 200
         lines: '50-180',
         cwd: '/',
         instruction: 'Scanning active state schemas and AI assistant modules',
-        output: `Searching pattern in /src:\n- src/App.tsx: Found state handlers\n- src/components/FullPageSettingsModal.tsx: Voice settings matching\n- src/firebase.ts: Cloud Supabase synchronization verified`,
+        output: `Searching pattern in /src:\n- src/App.tsx: Found state handlers\n- src/components/FullPageSettingsModal.tsx: Voice settings matching\n- src/supabase.ts: Cloud Supabase synchronization verified`,
         durationMs: 85,
         status: 'running',
         timestamp: 'Just now'
