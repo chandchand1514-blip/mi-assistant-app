@@ -26,6 +26,11 @@ type SupabaseUserLike = {
 let currentUser: AppUser | null = null;
 let cachedGoogleAccessToken: string | null = null;
 
+function getAuthRedirectUrl() {
+  if (typeof window === 'undefined') return undefined;
+  return String(import.meta.env.VITE_SUPABASE_AUTH_REDIRECT_URL || window.location.origin);
+}
+
 function mapUser(user: SupabaseUserLike | null | undefined, accessToken?: string | null): AppUser | null {
   if (!user) return null;
   const metadata = user.user_metadata || {};
@@ -100,7 +105,7 @@ export async function loginWithGoogle() {
     provider: 'google',
     options: {
       scopes: 'https://www.googleapis.com/auth/chat.spaces.readonly https://www.googleapis.com/auth/chat.messages https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/presentations https://www.googleapis.com/auth/spreadsheets',
-      redirectTo: typeof window !== 'undefined' ? window.location.href : undefined,
+      redirectTo: getAuthRedirectUrl(),
     },
   });
   if (error) throw error;
@@ -124,7 +129,7 @@ export async function loginWithGoogleRedirect() {
 export async function getGoogleAuthUrl(): Promise<string> {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+    options: { skipBrowserRedirect: true, redirectTo: getAuthRedirectUrl(), queryParams: { prompt: 'select_account' } },
   });
   if (error || !data.url) throw error || new Error('Google sign-in URL could not be created.');
   return data.url;
