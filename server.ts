@@ -2067,8 +2067,23 @@ Rules for Prompt Engineering:
         } catch (_) {}
       }
 
-      const currentStatus = record ? record.status : 'pending';
-      const isApproved = currentStatus === 'active';
+      let remoteStatus: string | null = null;
+      if (!record && SUPABASE_REST_URL && SUPABASE_SERVICE_KEY) {
+        try {
+          const lookup = await fetch(
+            SUPABASE_REST_URL + '/rest/v1/payment_utrs?utr=eq.' + cleanUtr + '&select=status&limit=1',
+            { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY }, signal: AbortSignal.timeout(4000) }
+          );
+          if (lookup.ok) {
+            const rows = await lookup.json();
+            remoteStatus = Array.isArray(rows) ? rows[0]?.status || null : null;
+          }
+        } catch (error) {
+          console.warn('Supabase UTR status read note:', error);
+        }
+      }
+      const currentStatus = record ? record.status : (remoteStatus || 'pending');
+      const isApproved = currentStatus === 'active' || currentStatus === 'approved';
 
       return res.json({
         success: true,
@@ -2255,36 +2270,6 @@ Rules for Prompt Engineering:
   });
 
   // Public status-only lookup for a submitted UTR. Writes remain service-role-only.
-  app.get('/api/utr/status', async (req, res) => {
-    const utr = String(req.query.utr || '').replace(/[^0-9]/g, '');
-    if (!/^\\d{12}$/.test(utr)) return res.status(400).json({ success: false, error: 'Invalid UTR' });
-    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
-      return res.status(503).json({ success: false, error: 'Payment status service is not configured' });
-    }
-    try {
-      const url = SUPABASE_REST_URL + '/rest/v1/payment_utrs?utr=eq.' + utr + '&select=utr,status&limit=1';
-      const response = await fetch(url, {
-        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
-        signal: AbortSignal.timeout(5000)
-      });
-      if (!response.ok) return res.status(502).json({ success: false, error: 'Status lookup failed' });
-      const rows = await response.json();
-      const record = Array.isArray(rows) ? rows[0] : null;
-      return res.json({ success: true, utr, status: record?.status || 'pending' });
-    } catch (error: any) {
-      return res.status(500).json({ success: false, error: error?.message || 'Status lookup failed' });
-    }
-  });
-
-  // UTR Submission history log endpoint
-  app.get('/api/utr/history', (req, res) => {
-    return res.json({
-      success: true,
-      recordsCount: utrRecords.size,
-      recentSubmissions: utrSubmissionLogs.slice(0, 30)
-    });
-  });
-
   // --- Persistent Supabase Database for Published Apps ---
   async function getPublishedAppFromCloud(id: string): Promise<any | null> {
     if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return null;
