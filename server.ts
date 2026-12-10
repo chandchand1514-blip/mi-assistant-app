@@ -12,6 +12,9 @@ import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
 
 async function startServer() {
   const app = express();
+  const SUPABASE_REST_URL = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const SUPABASE_SERVICE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '');
+
   
   // Dynamic port detection: In AI Studio dev container nginx routes to 3000.
   // In deployed Cloud Run, Cloud Run sets PORT (usually 8080) and expects container to listen on it.
@@ -1850,8 +1853,6 @@ Rules for Prompt Engineering:
 
   const utrSubmissionLogs: Array<{ utr: string; amount: number | string; customerName: string; timestamp: string; status: string; vercelStatus: string }> = [];
 
-  const SUPABASE_REST_URL = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
-  const SUPABASE_SERVICE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '');
 
   // Server-only Supabase REST helper. Service-role credentials never reach the browser.
   async function updateSupabaseUtr(utr: string, status: 'pending' | 'active' | 'approved' | 'rejected', extra: any = {}) {
