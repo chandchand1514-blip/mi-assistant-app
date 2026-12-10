@@ -34,9 +34,16 @@ function getAuthRedirectUrl() {
 function mapUser(user: SupabaseUserLike | null | undefined, accessToken?: string | null): AppUser | null {
   if (!user) return null;
   const metadata = user.user_metadata || {};
+  // Always read the latest Supabase session token. A token captured when the
+  // user object was first created can expire while the app remains open.
   const tokenGetter = async () => {
-    if (accessToken) return accessToken;
-    const { data } = await supabase.auth.getSession();
+    let { data, error } = await supabase.auth.getSession();
+    if (error) throw new Error(error.message || 'Could not read the sign-in session.');
+    if (!data.session?.access_token) {
+      const refreshed = await supabase.auth.refreshSession();
+      if (refreshed.error) throw new Error(refreshed.error.message || 'Session expired. Please sign in again.');
+      data = { ...data, session: refreshed.data.session };
+    }
     if (!data.session?.access_token) throw new Error('Session expired. Please sign in again.');
     return data.session.access_token;
   };
