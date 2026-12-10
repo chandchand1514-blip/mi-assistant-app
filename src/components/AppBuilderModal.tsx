@@ -12,7 +12,7 @@ interface AppBuilderModalProps {
 
 /**
  * The original My App Builder UI is hosted as a same-origin page inside MI Assistant.
- * The Firebase ID token is passed in the URL fragment (never sent to the server),
+ * The Supabase access token is passed in the URL fragment (never sent to the server),
  * then consumed by the embedded Builder page into sessionStorage for authenticated API calls.
  */
 export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClose }) => {
