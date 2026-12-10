@@ -11,7 +11,7 @@ import { UserAvatar } from './UserAvatar';
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
-  firebaseUser: AppUser | null;
+  authUser: AppUser | null;
   customUserName: string;
   onUpdateCustomUserName: (name: string) => void;
   customUserPhoto: string;
@@ -34,7 +34,7 @@ const AVATAR_PRESETS = [
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   isOpen,
   onClose,
-  firebaseUser,
+  authUser,
   customUserName,
   onUpdateCustomUserName,
   customUserPhoto,
@@ -44,9 +44,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   isPublishUnlocked,
   passRemainingText,
 }) => {
-  const currentName = firebaseUser?.displayName || customUserName || (firebaseUser?.email ? firebaseUser.email.split('@')[0] : 'M.i User');
-  const currentEmail = firebaseUser?.email || 'Guest User (Not logged in)';
-  const currentPhoto = firebaseUser?.photoURL || customUserPhoto || '';
+  const currentName = authUser?.displayName || customUserName || (authUser?.email ? authUser.email.split('@')[0] : 'M.i User');
+  const currentEmail = authUser?.email || 'Guest User (Not logged in)';
+  const currentPhoto = authUser?.photoURL || customUserPhoto || '';
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(currentName);
@@ -85,7 +85,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           onUpdateCustomUserPhoto(optimizedDataUrl);
           setPhotoInput(optimizedDataUrl);
-          if (firebaseUser) {
+          if (authUser) {
             updateUserProfileNameAndPhoto(currentName, optimizedDataUrl).catch(() => {});
           }
           onShowToast('✓ Photo updated from gallery!');
@@ -100,7 +100,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const handleSelectPreset = (presetUrl: string) => {
     onUpdateCustomUserPhoto(presetUrl);
     setPhotoInput(presetUrl);
-    if (firebaseUser) {
+    if (authUser) {
       updateUserProfileNameAndPhoto(currentName, presetUrl).catch(() => {});
     }
     onShowToast('✓ Avatar preset selected!');
@@ -109,7 +109,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const handleRemovePhoto = () => {
     onUpdateCustomUserPhoto('');
     setPhotoInput('');
-    if (firebaseUser) {
+    if (authUser) {
       updateUserProfileNameAndPhoto(currentName, '').catch(() => {});
     }
     onShowToast('✓ Photo removed. Default badge restored.');
@@ -122,7 +122,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     }
     setIsSaving(true);
     try {
-      if (firebaseUser) {
+      if (authUser) {
         await updateUserProfileNameAndPhoto(nameInput.trim(), photoInput.trim() || undefined);
       }
       onUpdateCustomUserName(nameInput.trim());
@@ -192,7 +192,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
                   <span>User Profile & Photo</span>
                   <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-extrabold border border-amber-500/40 uppercase">
-                    {firebaseUser ? 'Active User' : 'Guest'}
+                    {authUser ? 'Active User' : 'Guest'}
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-400">Manage your avatar and account details</p>
@@ -221,7 +221,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <UserAvatar
                 photoUrl={currentPhoto}
                 name={currentName}
-                email={firebaseUser?.email || ''}
+                email={authUser?.email || ''}
                 size="xl"
                 shape="rounded-2xl"
                 className="w-20 h-20 shadow-xl shadow-amber-500/20 group-hover/avatar:scale-105 transition-all"
@@ -370,7 +370,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           {/* Action Buttons */}
           <div className="space-y-2 pt-2 border-t border-white/10">
-            {(firebaseUser || customUserName) ? (
+            {(authUser || customUserName) ? (
               <div className="flex gap-2">
                 <button
                   type="button"
