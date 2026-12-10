@@ -328,7 +328,38 @@ export default function App() {
     });
   };
 
-  // Override window.alert and handle deep link auth tokens
+  // Supabase Auth handles its PKCE callback automatically; only accept explicit Google ID credentials here.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const googleCredential =
+        searchParams.get('credential') ||
+        searchParams.get('id_token') ||
+        hashParams.get('credential') ||
+        hashParams.get('id_token');
+
+      if (googleCredential) {
+        signInWithGoogleCredential(googleCredential)
+          .then((result) => {
+            if (result?.user) triggerQeToast(`✓ Welcome, ${result.user.displayName || 'Google User'}!`);
+          })
+          .catch((error) => console.warn('Supabase Google credential verification failed:', error));
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (error) {
+      console.warn('Supabase auth callback parsing note:', error);
+    }
+
+    const originalAlert = window.alert;
+    window.alert = (msg?: any) => {
+      const messageStr = typeof msg === 'string' ? msg : String(msg || '');
+      showPremiumAlert(messageStr, 'M.i Assistant Notice', 'info');
+    };
+    return () => { window.alert = originalAlert; };
+  }, []);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       // Check for deep link auth token in URL parameters (?token=... or #token=...)
@@ -792,7 +823,7 @@ export default function App() {
       try {
         finalUrl = await getGoogleAuthUrl();
       } catch {
-        finalUrl = 'https://fluted-voyager-004qf.firebaseapp.com/__/auth/handler';
+        finalUrl = window.location.origin;
       }
     }
 
