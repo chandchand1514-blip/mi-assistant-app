@@ -207,8 +207,6 @@ function buildReadmeExportGuide(
     '- Row Level Security scopes profiles, chat sessions, user files, and Android app records to `auth.uid()`.',
     '',
     '### B. External Vercel Payment Gateway',
-    '',
-    '### C. External Vercel Payment Gateway',
     '- Live endpoint used by PhonePe/UTR flows: `https://mi-payment.vercel.app/payment.php`',
     '- Hosted separately on Vercel (not stored inside this workspace). Replace or host your own PHP endpoint if migrating payments.',
     '',
