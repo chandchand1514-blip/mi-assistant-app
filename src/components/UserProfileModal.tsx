@@ -4,14 +4,14 @@ import {
   X, Mail, Sparkles, Edit2, ShieldCheck, 
   LogOut, LogIn, UserPlus, Camera, Image, Check
 } from 'lucide-react';
-import { User } from 'firebase/auth';
+import type { AppUser } from '../firebase';
 import { updateUserProfileNameAndPhoto, logoutUser } from '../firebase';
 import { UserAvatar } from './UserAvatar';
 
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
-  firebaseUser: User | null;
+  firebaseUser: AppUser | null;
   customUserName: string;
   onUpdateCustomUserName: (name: string) => void;
   customUserPhoto: string;
