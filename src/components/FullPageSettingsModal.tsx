@@ -32,7 +32,7 @@ import {
   LogOut,
   Github
 } from 'lucide-react';
-import { logoutUser } from '../firebase';
+import { logoutUser } from '../supabase';
 
 export interface FullPageSettingsModalProps {
   isOpen: boolean;
