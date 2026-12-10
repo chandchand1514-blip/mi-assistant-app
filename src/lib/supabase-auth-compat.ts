@@ -64,6 +64,7 @@ export function onAuthStateChanged(_auth: unknown, callback: (user: AppUser | nu
   }).catch((error) => console.warn('Supabase session restore failed:', error));
 
   const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    cachedGoogleAccessToken = session?.provider_token || cachedGoogleAccessToken;
     currentUser = mapUser(session?.user as SupabaseUserLike, session?.access_token);
     if (active) callback(currentUser);
   });
