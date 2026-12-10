@@ -215,23 +215,29 @@ export async function sendPasswordReset(email: string) {
   return { success: true, message: `Password reset link ${cleanEmail} par bhej diya gaya hai! Apni Email inbox/spam folder check karein.` };
 }
 
-export async function resetPasswordWithNewPassword(_email: string, newPassword: string) {
+export async function resetPasswordWithNewPassword(email: string, newPassword: string, resetToken?: string) {
   if (newPassword.length < 6) throw new Error('Password kam se kam 6 characters ka hona chahiye.');
-  const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) throw new Error('Pehle Forgot Password email mein aaye link ko open karein, phir naya password set karein.');
-  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw new Error(error.message);
-  currentUser = mapUser(data.user as SupabaseUserLike, sessionData.session.access_token);
-  return { success: true, user: currentUser, message: 'Aapka naya password safaltapoorvak set ho gaya hai!' };
+  if (!resetToken) throw new Error('Pehle Forgot Password mein email OTP verify karein.');
+  const response = await fetch('/api/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resetToken, newPassword }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Password reset nahi ho saka.');
+  const user = await loginWithEmail(email, newPassword);
+  return { success: true, user, message: 'Aapka naya password safaltapoorvak set ho gaya hai!' };
 }
 
 export async function retrieveOrGenerateUserPassword(_email: string): Promise<string> {
   throw new Error('Password ko suraksha ke liye retrieve ya generate karke dikhaya nahi ja sakta. Forgot Password ka istemal karein.');
 }
 
-export async function checkIfEmailRegistered(_email: string): Promise<boolean> {
-  // Supabase intentionally does not expose account enumeration to unauthenticated clients.
-  return false;
+export async function checkIfEmailRegistered(email: string): Promise<boolean> {
+  // Do not enumerate accounts. Allow the OTP flow for any syntactically valid address;
+  // the server verifies the account only after the email owner proves control.
+  const cleanEmail = email.trim().toLowerCase();
+  return Boolean(cleanEmail && cleanEmail.includes('@'));
 }
 
 export async function updateUserProfileNameAndPhoto(name: string, photoURL?: string) {
