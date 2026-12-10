@@ -1,0 +1,264 @@
+import { supabase, getSupabaseUserDisplayName } from './lib/supabase';
+
+export interface AppUser {
+  uid: string;
+  id: string;
+  email: string | null;
+  displayName: string;
+  photoURL: string;
+  phoneNumber: string | null;
+  emailVerified: boolean;
+  isAnonymous: false;
+  getIdToken: () => Promise<string>;
+  getIdTokenResult: () => Promise<{ token: string }>;
+  providerData: Array<{ providerId: string; email: string | null }>;
+}
+
+type SupabaseUserLike = {
+  id: string;
+  email?: string;
+  phone?: string;
+  user_metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
+  email_confirmed_at?: string | null;
+};
+
+let currentUser: AppUser | null = null;
+let cachedGoogleAccessToken: string | null = null;
+
+function mapUser(user: SupabaseUserLike | null | undefined, accessToken?: string | null): AppUser | null {
+  if (!user) return null;
+  const metadata = user.user_metadata || {};
+  const tokenGetter = async () => {
+    if (accessToken) return accessToken;
+    const { data } = await supabase.auth.getSession();
+    if (!data.session?.access_token) throw new Error('Session expired. Please sign in again.');
+    return data.session.access_token;
+  };
+  return {
+    uid: user.id,
+    id: user.id,
+    email: user.email || null,
+    displayName: getSupabaseUserDisplayName(user),
+    photoURL: String(metadata.avatar_url || metadata.picture || metadata.photo_url || ''),
+    phoneNumber: user.phone || null,
+    emailVerified: Boolean(user.email_confirmed_at),
+    isAnonymous: false,
+    getIdToken: tokenGetter,
+    getIdTokenResult: async () => ({ token: await tokenGetter() }),
+    providerData: [{ providerId: String(user.app_metadata?.provider || 'email'), email: user.email || null }],
+  };
+}
+
+export const auth = Object.defineProperty({}, 'currentUser', {
+  enumerable: true,
+  get: () => currentUser,
+}) as { readonly currentUser: AppUser | null };
+
+export function onAuthStateChanged(_auth: unknown, callback: (user: AppUser | null) => void) {
+  let active = true;
+  supabase.auth.getSession().then(({ data }) => {
+    if (!active) return;
+    currentUser = mapUser(data.session?.user as SupabaseUserLike, data.session?.access_token);
+    callback(currentUser);
+  }).catch((error) => console.warn('Supabase session restore failed:', error));
+
+  const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    currentUser = mapUser(session?.user as SupabaseUserLike, session?.access_token);
+    if (active) callback(currentUser);
+  });
+  return () => {
+    active = false;
+    listener.subscription.unsubscribe();
+  };
+}
+
+export async function signInWithGoogleCredential(idToken: string) {
+  if (!idToken) throw new Error('Google credential missing. Please try again.');
+  const { data, error } = await supabase.auth.signInWithIdToken({
+    provider: 'google',
+    token: idToken,
+  });
+  if (error) throw new Error(error.message || 'Google sign in failed.');
+  currentUser = mapUser(data.user as SupabaseUserLike, data.session?.access_token);
+  try {
+    localStorage.setItem('user_profile_name', currentUser?.displayName || '');
+    localStorage.setItem('user_profile_email', currentUser?.email || '');
+    if (currentUser?.photoURL) localStorage.setItem('user_profile_photo', currentUser.photoURL);
+  } catch {}
+  return { user: currentUser };
+}
+
+export async function loginWithGoogle() {
+  const { data: existing } = await supabase.auth.getSession();
+  if (existing.session?.provider_token) {
+    cachedGoogleAccessToken = existing.session.provider_token;
+    return { user: mapUser(existing.session.user as SupabaseUserLike), accessToken: cachedGoogleAccessToken };
+  }
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      scopes: 'https://www.googleapis.com/auth/chat.spaces.readonly https://www.googleapis.com/auth/chat.messages https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/presentations https://www.googleapis.com/auth/spreadsheets',
+      redirectTo: typeof window !== 'undefined' ? window.location.href : undefined,
+    },
+  });
+  if (error) throw error;
+  if (data.url && typeof window !== 'undefined') window.location.assign(data.url);
+  return { user: currentUser, accessToken: cachedGoogleAccessToken, redirecting: true };
+}
+
+export async function loginWithGoogleRedirect() {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: typeof window !== 'undefined' ? window.location.href : undefined,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error) throw error;
+  if (data.url && typeof window !== 'undefined') window.location.assign(data.url);
+  return { user: null, redirecting: true };
+}
+
+export async function getGoogleAuthUrl(): Promise<string> {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (error || !data.url) throw error || new Error('Google sign-in URL could not be created.');
+  return data.url;
+}
+
+export const GOOGLE_ACCOUNT_CHOOSER_URL = '';
+
+export async function signInWithGoogleTokenFromUrl() {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const idToken = params.get('id_token') || new URLSearchParams(window.location.search).get('id_token');
+  if (!idToken) return null;
+  const result = await signInWithGoogleCredential(idToken);
+  window.history.replaceState({}, document.title, window.location.pathname);
+  return result;
+}
+
+export async function handleRedirectResult() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) return null;
+  cachedGoogleAccessToken = data.session.provider_token || null;
+  currentUser = mapUser(data.session.user as SupabaseUserLike, data.session.access_token);
+  return { user: currentUser, accessToken: cachedGoogleAccessToken };
+}
+
+export async function signUpWithEmail(arg1: string, arg2: string, arg3?: string) {
+  let email = '';
+  let password = '';
+  let displayName = 'MI Assistant User';
+  if (arg1.includes('@')) {
+    email = arg1.trim().toLowerCase();
+    password = arg2;
+    displayName = arg3?.trim() || email.split('@')[0];
+  } else {
+    displayName = arg1.trim() || displayName;
+    email = arg2.trim().toLowerCase();
+    password = arg3 || '';
+  }
+  if (!email || !email.includes('@')) throw new Error('Kripya sahi Email ID dalein.');
+  if (password.length < 6) throw new Error('Password kam se kam 6 characters ka hona chahiye.');
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: displayName, name: displayName } },
+  });
+  if (error) {
+    if (/already registered|already been registered|user already registered/i.test(error.message)) {
+      throw new Error('Ye Email ID pehle se registered hai. Kripya Sign In karein.');
+    }
+    throw new Error(error.message);
+  }
+  currentUser = mapUser(data.user as SupabaseUserLike, data.session?.access_token);
+  if (!data.session) {
+    throw new Error('Account ban gaya hai. Apne email inbox mein confirmation link verify karke phir Sign In karein.');
+  }
+  return currentUser;
+}
+
+export async function loginWithEmail(email: string, password: string) {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !password) throw new Error('Kripya Email ID aur Password dono bharein.');
+  const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+  if (error) {
+    if (/invalid login credentials/i.test(error.message)) throw new Error('Galat Email ID ya Password. Kripya check karein.');
+    throw new Error(error.message);
+  }
+  currentUser = mapUser(data.user as SupabaseUserLike, data.session?.access_token);
+  try {
+    localStorage.setItem('user_profile_name', currentUser?.displayName || '');
+    localStorage.setItem('user_profile_email', cleanEmail);
+  } catch {}
+  return currentUser;
+}
+
+export async function sendPasswordReset(email: string) {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) throw new Error('Kripya registered Email ID dalein.');
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+  });
+  if (error) throw new Error(error.message);
+  return { success: true, message: `Password reset link ${cleanEmail} par bhej diya gaya hai! Apni Email inbox/spam folder check karein.` };
+}
+
+export async function resetPasswordWithNewPassword(_email: string, newPassword: string) {
+  if (newPassword.length < 6) throw new Error('Password kam se kam 6 characters ka hona chahiye.');
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) throw new Error('Pehle Forgot Password email mein aaye link ko open karein, phir naya password set karein.');
+  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message);
+  currentUser = mapUser(data.user as SupabaseUserLike, sessionData.session.access_token);
+  return { success: true, user: currentUser, message: 'Aapka naya password safaltapoorvak set ho gaya hai!' };
+}
+
+export async function retrieveOrGenerateUserPassword(_email: string): Promise<string> {
+  throw new Error('Password ko suraksha ke liye retrieve ya generate karke dikhaya nahi ja sakta. Forgot Password ka istemal karein.');
+}
+
+export async function checkIfEmailRegistered(_email: string): Promise<boolean> {
+  // Supabase intentionally does not expose account enumeration to unauthenticated clients.
+  return false;
+}
+
+export async function updateUserProfileNameAndPhoto(name: string, photoURL?: string) {
+  const attributes: Record<string, unknown> = { data: { full_name: name, name, ...(photoURL !== undefined ? { avatar_url: photoURL } : {}) } };
+  const { data, error } = await supabase.auth.updateUser(attributes as any);
+  if (error) throw error;
+  const user = data.user as SupabaseUserLike;
+  await supabase.from('user_profiles').upsert({
+    id: user.id,
+    email: user.email || '',
+    display_name: name,
+    ...(photoURL !== undefined ? { photo_url: photoURL } : {}),
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'id' });
+  currentUser = mapUser(user);
+  try {
+    localStorage.setItem('user_profile_name', name);
+    if (photoURL !== undefined) localStorage.setItem('user_profile_photo', photoURL);
+  } catch {}
+  return currentUser;
+}
+
+export function getCachedAccessToken(): string | null {
+  return cachedGoogleAccessToken;
+}
+
+export async function logoutUser() {
+  const { error } = await supabase.auth.signOut();
+  if (error) console.warn('Supabase sign out note:', error);
+  currentUser = null;
+  cachedGoogleAccessToken = null;
+  try {
+    ['user_profile_name', 'user_profile_email', 'user_profile_photo', 'auth_token', 'google_id_token', 'gsi_oauth_token', 'local_custom_auth_user'].forEach((key) => localStorage.removeItem(key));
+    window.dispatchEvent(new CustomEvent('local_auth_changed', { detail: null }));
+  } catch {}
+}
