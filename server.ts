@@ -2131,7 +2131,7 @@ Rules for Prompt Engineering:
               <div class="badge">✓ ADMIN APPROVAL CONFIRMED</div>
               <h1>🎉 UTR Verified & Approved!</h1>
               <div class="utr-box">${cleanUtr}</div>
-              <p>The 1-Day Pass for this user has been <strong>ACTIVATED</strong> in Firebase Firestore. The user's screen in the app will now automatically unlock via real-time listener.</p>
+              <p>The 1-Day Pass for this user has been <strong>ACTIVATED</strong> in Supabase. The user's screen in the app will now automatically unlock via real-time listener.</p>
               <a href="javascript:window.close()" class="btn">Close Window / Done</a>
             </div>
           </body>
@@ -2144,7 +2144,7 @@ Rules for Prompt Engineering:
         status: 'active',
         utr: cleanUtr,
         approvedAt: updatedRecord.approvedAt,
-        message: `🎉 UTR (${cleanUtr}) has been approved in Firebase. 1-Day Pass is now ACTIVE.`
+        message: `🎉 UTR (${cleanUtr}) has been approved in Supabase. 1-Day Pass is now ACTIVE.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2213,7 +2213,7 @@ Rules for Prompt Engineering:
               <div class="badge">✕ ADMIN REJECTION CONFIRMED</div>
               <h1>❌ UTR Rejected</h1>
               <div class="utr-box">${cleanUtr}</div>
-              <p>The transaction has been <strong>REJECTED</strong> in Firebase. The user's screen in the app will now be prompted to enter a valid UTR.</p>
+              <p>The transaction has been <strong>REJECTED</strong> in Supabase. The user's screen in the app will now be prompted to enter a valid UTR.</p>
               <a href="javascript:window.close()" class="btn">Close Window / Done</a>
             </div>
           </body>
@@ -2225,7 +2225,7 @@ Rules for Prompt Engineering:
         success: true,
         status: 'rejected',
         utr: cleanUtr,
-        message: `❌ UTR (${cleanUtr}) has been rejected by admin in Firebase.`
+        message: `❌ UTR (${cleanUtr}) has been rejected by admin in Supabase.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2241,101 +2241,93 @@ Rules for Prompt Engineering:
     });
   });
 
-  // --- Persistent Firebase Cloud Database for Published Apps ---
-  let firebaseConfig: any = null;
-  try {
-    const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-    if (fs.existsSync(configPath)) {
-      firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    }
-  } catch (e) {
-    console.error('Failed to read firebase-applet-config.json:', e);
-  }
-
-  function parseFirestoreFields(fields: any): any {
-    if (!fields) return null;
-    return {
-      id: fields.id?.stringValue || '',
-      slug: fields.slug?.stringValue || fields.id?.stringValue || '',
-      title: fields.title?.stringValue || 'Untitled App',
-      description: fields.description?.stringValue || '',
-      author: fields.author?.stringValue || 'Chand Babu',
-      code: fields.code?.stringValue || '',
-      status: fields.status?.stringValue || 'Ready',
-      publishedAt: fields.publishedAt?.stringValue || new Date().toISOString()
-    };
-  }
-
+  // --- Persistent Supabase Database for Published Apps ---
   async function getPublishedAppFromCloud(id: string): Promise<any | null> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return null;
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps/${encodeURIComponent(id)}?key=${firebaseConfig.apiKey}`;
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return null;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return parseFirestoreFields(data.fields);
-    } catch (err) {
-      console.error('Cloud Firestore fetch error:', err);
+      const url = SUPABASE_REST_URL + '/rest/v1/published_apps?id=eq.' + encodeURIComponent(id) + '&select=*&limit=1';
+      const response = await fetch(url, {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return null;
+      const rows = await response.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      return row ? {
+        id: row.id, slug: row.slug, title: row.title, description: row.description,
+        author: row.author, code: row.code, status: row.status,
+        publishedAt: row.published_at || row.updated_at
+      } : null;
+    } catch (error) {
+      console.error('Supabase published app fetch error:', error);
       return null;
     }
   }
 
   async function savePublishedAppToCloud(appData: any): Promise<boolean> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return false;
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps/${encodeURIComponent(appData.id)}?key=${firebaseConfig.apiKey}`;
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return false;
     try {
-      const body = {
-        fields: {
-          id: { stringValue: appData.id || '' },
-          slug: { stringValue: appData.slug || appData.id || '' },
-          title: { stringValue: appData.title || '' },
-          description: { stringValue: appData.description || '' },
-          author: { stringValue: appData.author || '' },
-          code: { stringValue: appData.code || '' },
-          status: { stringValue: appData.status || 'Ready' },
-          publishedAt: { stringValue: appData.publishedAt || new Date().toISOString() }
-        }
+      const row = {
+        id: appData.id || '',
+        slug: appData.slug || appData.id || '',
+        title: appData.title || 'Untitled App',
+        description: appData.description || '',
+        author: appData.author || '',
+        code: appData.code || '',
+        status: appData.status || 'Ready',
+        published_at: appData.publishedAt || new Date().toISOString(),
+        updated_at: new Date().toISOString()
       };
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(6000)
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/published_apps?on_conflict=id', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(row),
+        signal: AbortSignal.timeout(7000)
       });
-      return res.ok;
-    } catch (err) {
-      console.error('Cloud Firestore save error:', err);
+      if (!response.ok) console.error('Supabase published app save failed:', response.status, await response.text());
+      return response.ok;
+    } catch (error) {
+      console.error('Supabase published app save error:', error);
       return false;
     }
   }
 
   async function listPublishedAppsFromCloud(): Promise<any[]> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return [];
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps?key=${firebaseConfig.apiKey}&pageSize=100`;
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return [];
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) return [];
-      const data = await res.json();
-      if (!data.documents || !Array.isArray(data.documents)) return [];
-      return data.documents.map((d: any) => parseFirestoreFields(d.fields)).filter(Boolean);
-    } catch (err) {
-      console.error('Cloud Firestore list error:', err);
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/published_apps?select=*&order=published_at.desc&limit=100', {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      return (Array.isArray(rows) ? rows : []).map((row: any) => ({
+        id: row.id, slug: row.slug, title: row.title, description: row.description,
+        author: row.author, code: row.code, status: row.status,
+        publishedAt: row.published_at || row.updated_at
+      }));
+    } catch (error) {
+      console.error('Supabase published app list error:', error);
       return [];
     }
   }
 
   async function deletePublishedAppFromCloud(id: string): Promise<boolean> {
-    if (!firebaseConfig || !firebaseConfig.projectId) return false;
-    const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${dbId}/documents/published_apps/${encodeURIComponent(id)}?key=${firebaseConfig.apiKey}`;
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return false;
     try {
-      const res = await fetch(url, { method: 'DELETE', signal: AbortSignal.timeout(4000) });
-      return res.ok;
-    } catch (err) {
-      console.error('Cloud Firestore delete error:', err);
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/published_apps?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(5000)
+      });
+      return response.ok;
+    } catch (error) {
+      console.error('Supabase published app delete error:', error);
       return false;
     }
   }
@@ -2351,7 +2343,7 @@ Rules for Prompt Engineering:
     console.error('Init published cache error:', e);
   }
 
-  // Auto-sync with Cloud Firestore on boot
+  // Auto-sync with Supabase on boot
   listPublishedAppsFromCloud().then(cloudApps => {
     if (Array.isArray(cloudApps) && cloudApps.length > 0) {
       const map = new Map<string, any>();
@@ -2361,7 +2353,7 @@ Rules for Prompt Engineering:
       try {
         fs.writeFileSync(PUBLISHED_FILE, JSON.stringify(memoryPublishedCache, null, 2), 'utf8');
       } catch (e) {}
-      console.log(`Synced ${cloudApps.length} published apps from Firebase Cloud Firestore.`);
+      console.log(`Synced ${cloudApps.length} published apps from Supabase.`);
     }
   }).catch(e => console.error('Cloud sync on boot error:', e));
 
