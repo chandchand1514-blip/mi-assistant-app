@@ -1528,96 +1528,56 @@ Showing lines 1 to 200
     return false;
   };
 
-  // Real-time Firebase Firestore listener: Listens directly to payment_utrs collection document
+  // Poll the trusted MI Assistant API for payment status; client access to payment_utrs is blocked by RLS.
   useEffect(() => {
     if (!pendingUtr || utrStatus === 'active') return;
-
-    let unsubscribe: (() => void) | null = null;
-    try {
-      const utrDocRef = doc(db, 'payment_utrs', pendingUtr);
-      unsubscribe = onSnapshot(utrDocRef, (snap) => {
-        if (snap.exists()) {
-          const docData = snap.data();
-          const remoteStatus = docData?.status;
-          console.log(`Real-time Firestore update for UTR ${pendingUtr}:`, remoteStatus);
-
-          if (remoteStatus === 'approved' || remoteStatus === 'active') {
-            // Status changed to ACTIVE in Firebase Firestore
-            setUtrStatus('active');
-            setUtrError(null);
-            setUtrSuccess(`🎉 UTR ${pendingUtr} Verified in Firebase! Admin Approval confirmed. 1-Day Pass is now ACTIVE!`);
-            
-            handleUnlockPremiumPass(`🎉 UTR ${pendingUtr} Approved by Admin! 1-Day Pass Active for 24 Hours.`);
-            
-            const updatedHist = utrHistory.map(h => h.utr === pendingUtr ? { ...h, status: 'Approved & Active' } : h);
-            if (!updatedHist.find(h => h.utr === pendingUtr)) {
-              updatedHist.unshift({
-                utr: pendingUtr,
-                amount: 19,
-                timestamp: new Date().toLocaleString(),
-                status: 'Approved & Active'
-              });
-            }
-            saveUtrHistory(updatedHist);
-
-            setPaymentToast({
-              message: `🎉 UTR (${pendingUtr}) Approved by Admin in Firebase! 1-Day Pass is ACTIVE!`,
-              type: 'success'
+    let active = true;
+    const pollStatus = async () => {
+      try {
+        const response = await fetch('/api/utr/status?utr=' + encodeURIComponent(pendingUtr), {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!active || result?.success !== true) return;
+        if (result.status === 'approved' || result.status === 'active') {
+          setUtrStatus('active');
+          setUtrError(null);
+          setUtrSuccess(`🎉 UTR ${pendingUtr} verified. Admin approval confirmed; your pass is now active!`);
+          handleUnlockPremiumPass(`🎉 UTR ${pendingUtr} approved. Pass active.`);
+          const updatedHistory = utrHistory.map((item) =>
+            item.utr === pendingUtr ? { ...item, status: 'Approved & Active' } : item
+          );
+          if (!updatedHistory.some((item) => item.utr === pendingUtr)) {
+            updatedHistory.unshift({
+              utr: pendingUtr,
+              amount: 19,
+              timestamp: new Date().toLocaleString(),
+              status: 'Approved & Active'
             });
-            triggerQeToast(`🎉 1-Day Pass Active & Verified!`);
-
-            // Audio confirmation chime
-            try {
-              const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-              const osc = audioCtx.createOscillator();
-              const gain = audioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-              osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
-              gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-              osc.connect(gain);
-              gain.connect(audioCtx.destination);
-              osc.start();
-              osc.stop(audioCtx.currentTime + 0.3);
-            } catch (_) {}
-          } else if (remoteStatus === 'rejected') {
-            // Status marked as rejected in Firebase Firestore
-            setUtrStatus('rejected');
-            setPendingUtr(null);
-            setUtrSuccess(null);
-            setUtrError('Payment Rejected! Kripya sahi UTR daalein');
-            setPaymentToast({
-              message: '❌ Payment Rejected! Kripya sahi 12-digit UTR submit karein.',
-              type: 'error'
-            });
-            triggerQeToast('❌ Payment Rejected by Admin! Kripya dobara submit karein.');
-            
-            const updatedHist = utrHistory.map(h => h.utr === pendingUtr ? { ...h, status: 'Rejected by Admin' } : h);
-            saveUtrHistory(updatedHist);
           }
+          saveUtrHistory(updatedHistory);
+          triggerQeToast('🎉 1-Day Pass Active & Verified!');
+        } else if (result.status === 'rejected') {
+          setUtrStatus('rejected');
+          setPendingUtr(null);
+          setUtrSuccess(null);
+          setUtrError('Payment Rejected! Kripya sahi 12-digit UTR daalein.');
+          setPaymentToast({ message: '❌ Payment Rejected! Please submit a valid 12-digit UTR.', type: 'error' });
         }
-      }, (err) => {
-        console.warn('Firestore onSnapshot listener notice:', err);
-      });
-    } catch (e) {
-      console.warn('Firestore subscription initialization notice:', e);
-    }
-
-    // Secondary backup interval polling
-    const interval = setInterval(async () => {
-      setPollingAttempts(prev => prev + 1);
-      const isApproved = await checkUtrStatus(pendingUtr, true);
-      if (isApproved) {
-        clearInterval(interval);
+      } catch (error) {
+        console.warn('Supabase UTR status poll note:', error);
       }
-    }, 2500);
-
+    };
+    void pollStatus();
+    const interval = setInterval(pollStatus, 2500);
     return () => {
-      if (unsubscribe) unsubscribe();
+      active = false;
       clearInterval(interval);
     };
   }, [utrStatus, pendingUtr, utrHistory]);
+
 
   const handleSubmitUtr = async (customUtr?: string, e?: React.FormEvent | React.MouseEvent) => {
     if (e && e.preventDefault) {
@@ -1662,21 +1622,7 @@ Showing lines 1 to 200
       timestamp: new Date().toISOString()
     };
 
-    // 1. Create/Set document in Firebase Firestore with status: 'pending'
-    try {
-      safeSetDoc(doc(db, 'payment_utrs', cleanUtr), sanitizeForFirestore({
-        utr: cleanUtr,
-        amount: 19,
-        customerName: firebaseUser?.displayName || 'Chand Babu',
-        customerPhone: firebaseUser?.phoneNumber || '919876543210',
-        status: 'pending',
-        submittedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      }), { merge: true });
-      console.log('Firebase Firestore record created for UTR:', cleanUtr);
-    } catch (fsWriteErr) {
-      console.warn('Direct Firestore write notice (will also be synced via backend):', fsWriteErr);
-    }
+    // Payment status is stored by the trusted server, never written directly from the browser.
 
     // 2. Exact fetch() as requested by user with alert() on success and error
     fetch('https://mi-payment.vercel.app/payment.php?action=verify_utr', {
