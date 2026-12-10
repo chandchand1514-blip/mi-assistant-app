@@ -1,4 +1,4 @@
-import { supabase, getSupabaseUserDisplayName } from './lib/supabase';
+import { supabase, getSupabaseUserDisplayName } from './supabase';
 
 export interface AppUser {
   uid: string;
