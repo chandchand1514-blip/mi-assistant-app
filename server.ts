@@ -9,7 +9,6 @@ import { GoogleGenAI, Modality } from '@google/genai';
 import { buildRealApk } from './server/apkBuilder.js';
 import { buildSourceExportPackage } from './server/sourceExporter.ts';
 import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
-import { getOrCreateUser, getUserApps, saveUserApp } from './src/db/users.ts';
 
 async function startServer() {
   const app = express();
@@ -784,64 +783,86 @@ Rules for Prompt Engineering:
   app.get('/api/export-source-zip', handleDownloadSourceZip);
   app.get('/MI-Assistant-Full-Source-Code.zip', handleDownloadSourceZip);
 
-  // Cloud SQL Database Routes (Secured with Firebase Auth)
+  // Supabase profile and app records (all scoped to the verified Supabase user ID).
   app.post('/api/db/sync-user', requireAuth, async (req: AuthRequest, res) => {
     try {
-      const uid = req.user?.uid;
-      const email = req.user?.email || (req.body?.email as string) || '';
-      const displayName = req.user?.name || (req.body?.displayName as string) || undefined;
-      const photoUrl = req.user?.picture || (req.body?.photoUrl as string) || undefined;
-
-      if (!uid) {
-        return res.status(400).json({ error: 'User UID missing' });
+      if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
+        return res.status(503).json({ error: 'Supabase database is not configured' });
       }
-
-      const user = await getOrCreateUser(uid, email, displayName, photoUrl);
-      res.json({ success: true, user });
+      const uid = req.user?.uid;
+      const email = req.user?.email || '';
+      if (!uid || !email) return res.status(400).json({ error: 'User identity missing' });
+      const row = {
+        id: uid,
+        email,
+        display_name: req.user?.name || req.body?.displayName || email.split('@')[0],
+        photo_url: req.body?.photoUrl || null,
+        updated_at: new Date().toISOString()
+      };
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/user_profiles?on_conflict=id', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify(row),
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) throw new Error('Supabase profile sync failed: ' + await response.text());
+      const saved = await response.json();
+      return res.json({ success: true, user: Array.isArray(saved) ? saved[0] : saved });
     } catch (error: any) {
-      console.error('Failed to sync user to Cloud SQL:', error);
-      res.status(500).json({ error: error.message || 'Failed to sync user' });
+      console.error('Failed to sync user to Supabase:', error);
+      return res.status(500).json({ error: error.message || 'Failed to sync user' });
     }
   });
 
   app.get('/api/db/apps', requireAuth, async (req: AuthRequest, res) => {
     try {
+      if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return res.status(503).json({ error: 'Supabase database is not configured' });
       const uid = req.user?.uid;
-      if (!uid) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
-      const apps = await getUserApps(uid);
-      res.json(apps);
+      if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+      const url = SUPABASE_REST_URL + '/rest/v1/created_android_apps?user_id=eq.' + encodeURIComponent(uid) + '&select=*&order=updated_at.desc';
+      const response = await fetch(url, {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) throw new Error('Supabase app lookup failed: ' + await response.text());
+      const rows = await response.json();
+      return res.json((Array.isArray(rows) ? rows : []).map((row: any) => ({ id: row.id, userId: row.user_id, ...row.app_data })));
     } catch (error: any) {
-      console.error('Failed to fetch apps from Cloud SQL:', error);
-      res.status(500).json({ error: error.message || 'Failed to fetch apps' });
+      console.error('Failed to fetch apps from Supabase:', error);
+      return res.status(500).json({ error: error.message || 'Failed to fetch apps' });
     }
   });
 
   app.post('/api/db/apps', requireAuth, async (req: AuthRequest, res) => {
     try {
+      if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return res.status(503).json({ error: 'Supabase database is not configured' });
       const uid = req.user?.uid;
-      if (!uid) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
-      const { appId, name, url, packageName, version, customScheme, configJson } = req.body;
-      if (!appId || !name || !url) {
-        return res.status(400).json({ error: 'Missing required app fields' });
-      }
-      const saved = await saveUserApp({
-        appId,
-        userId: uid,
-        name,
-        url,
-        packageName,
-        version,
-        customScheme,
-        configJson: typeof configJson === 'string' ? configJson : JSON.stringify(configJson || {}),
+      if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+      const { appId, name, url, packageName, version, customScheme, configJson } = req.body || {};
+      if (!appId || !name || !url) return res.status(400).json({ error: 'Missing required app fields' });
+      const appData = { name, url, packageName, version, customScheme, configJson };
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/created_android_apps?on_conflict=id', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify({ id: appId, user_id: uid, app_data: appData, updated_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(7000)
       });
-      res.json({ success: true, app: saved });
+      if (!response.ok) throw new Error('Supabase app save failed: ' + await response.text());
+      const rows = await response.json();
+      return res.json({ success: true, app: Array.isArray(rows) ? rows[0] : rows });
     } catch (error: any) {
-      console.error('Failed to save app to Cloud SQL:', error);
-      res.status(500).json({ error: error.message || 'Failed to save app' });
+      console.error('Failed to save app to Supabase:', error);
+      return res.status(500).json({ error: error.message || 'Failed to save app' });
     }
   });
 
