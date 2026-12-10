@@ -1598,17 +1598,76 @@ Rules for Prompt Engineering:
         });
       }
 
-      // OTP verified successfully!
+      // OTP verified successfully. Issue a short-lived, signed token for one password reset.
+      if (!SUPABASE_SERVICE_KEY || !SUPABASE_REST_URL) {
+        return res.status(503).json({ error: 'Supabase password reset service is not configured.' });
+      }
       emailOtpStore.delete(email);
       saveOtpStore(emailOtpStore);
+      const resetPayload = Buffer.from(JSON.stringify({
+        email,
+        purpose: 'password_reset',
+        exp: Math.floor(Date.now() / 1000) + 10 * 60
+      })).toString('base64url');
+      const resetSignature = crypto.createHmac('sha256', SUPABASE_SERVICE_KEY).update(resetPayload).digest('base64url');
+      const resetToken = resetPayload + '.' + resetSignature;
       res.json({
         success: true,
         verified: true,
+        resetToken,
         message: "Email OTP verification safal! Ab aap naya password set kar sakte hain."
       });
     } catch (err: any) {
       console.error("Error verifying email OTP:", err);
       res.status(500).json({ error: "OTP verify nahi ho saka." });
+    }
+  });
+
+  // Reset a Supabase Auth password after the email OTP has been verified.
+  app.post('/api/reset-password', express.json(), async (req, res) => {
+    try {
+      const resetToken = String(req.body?.resetToken || '');
+      const newPassword = String(req.body?.newPassword || '');
+      if (newPassword.length < 6) return res.status(400).json({ error: 'Password kam se kam 6 characters ka hona chahiye.' });
+      if (!SUPABASE_SERVICE_KEY || !SUPABASE_REST_URL) return res.status(503).json({ error: 'Supabase password reset service is not configured.' });
+
+      const parts = resetToken.split('.');
+      if (parts.length !== 2) return res.status(401).json({ error: 'Password reset verification expire ho gaya. OTP dobara verify karein.' });
+      const expected = crypto.createHmac('sha256', SUPABASE_SERVICE_KEY).update(parts[0]).digest();
+      const actual = Buffer.from(parts[1], 'base64url');
+      if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
+        return res.status(401).json({ error: 'Invalid password reset verification.' });
+      }
+      const claims = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      if (claims?.purpose !== 'password_reset' || !claims?.email || Number(claims.exp) < Math.floor(Date.now() / 1000)) {
+        return res.status(401).json({ error: 'Password reset verification expire ho gaya. OTP dobara verify karein.' });
+      }
+
+      const usersResponse = await fetch(SUPABASE_REST_URL + '/auth/v1/admin/users?page=1&per_page=1000', {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!usersResponse.ok) throw new Error('Supabase user lookup failed: ' + await usersResponse.text());
+      const usersPayload = await usersResponse.json();
+      const users = Array.isArray(usersPayload) ? usersPayload : usersPayload.users || [];
+      const user = users.find((item: any) => String(item.email || '').toLowerCase() === String(claims.email).toLowerCase());
+      if (!user?.id) return res.status(404).json({ error: 'Is Email ID par Supabase account nahi mila. Pehle Sign Up karein.' });
+
+      const updateResponse = await fetch(SUPABASE_REST_URL + '/auth/v1/admin/users/' + encodeURIComponent(user.id), {
+        method: 'PUT',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password: newPassword }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!updateResponse.ok) throw new Error('Supabase password update failed: ' + await updateResponse.text());
+      return res.json({ success: true, email: claims.email });
+    } catch (error: any) {
+      console.error('Supabase password reset failed:', error);
+      return res.status(500).json({ error: error.message || 'Password reset nahi ho saka.' });
     }
   });
 
