@@ -469,7 +469,7 @@ export default function App() {
           console.warn('Profile fetch note:', err);
         });
 
-        // Sync authenticated user to Cloud SQL relational database
+        // Sync authenticated user to Supabase Database relational database
         user.getIdToken().then((token) => {
           fetch('/api/db/sync-user', {
             method: 'POST',
@@ -482,7 +482,7 @@ export default function App() {
               displayName: user.displayName,
               photoUrl: user.photoURL
             })
-          }).catch((err) => console.warn('Cloud SQL user sync note:', err));
+          }).catch((err) => console.warn('Supabase Database user sync note:', err));
         }).catch(() => {});
 
         // Fast load user-scoped cached sessions
