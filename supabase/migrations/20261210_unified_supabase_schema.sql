@@ -161,3 +161,17 @@ drop trigger if exists on_auth_user_created_profile on auth.users;
 create trigger on_auth_user_created_profile
 after insert or update of email, raw_user_meta_data on auth.users
 for each row execute function public.handle_new_auth_user();
+
+
+-- Enable realtime updates for the tables used by the app's live listeners.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'chat_sessions') then
+      alter publication supabase_realtime add table public.chat_sessions;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'payment_utrs') then
+      alter publication supabase_realtime add table public.payment_utrs;
+    end if;
+  end if;
+end $$;
