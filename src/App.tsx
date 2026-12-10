@@ -259,6 +259,7 @@ export default function App() {
   const [customNewPassInput, setCustomNewPassInput] = useState('');
   const [isUpdatingCustomPass, setIsUpdatingCustomPass] = useState(false);
   const [forgotStep, setForgotStep] = useState<'email' | 'otp' | 'new-password'>('email');
+  const [verifiedResetToken, setVerifiedResetToken] = useState('');
   const [otpCodeInput, setOtpCodeInput] = useState('');
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
@@ -10187,24 +10188,12 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             <button
                               type="button"
                               disabled={authLoading}
-                              onClick={async () => {
-                                setAuthLoading(true);
+                              onClick={() => {
+                                setAuthModeTab('forgot');
+                                setForgotStep('email');
+                                setVerifiedResetToken('');
                                 setAuthError(null);
-                                try {
-                                  const res = await resetPasswordWithNewPassword(authEmailInput.trim().toLowerCase(), authPasswordInput);
-                                  if (res?.user) {
-                                    setAuthUser(res.user);
-                                    const name = res.user.displayName || authEmailInput.split('@')[0];
-                                    setCustomUserName(name);
-                                    try { localStorage.setItem('user_profile_name', name); } catch {}
-                                  }
-                                  setIsGoogleAuthModalOpen(false);
-                                  triggerQeToast("✓ Naya password set ho gaya! Aap login ho chuke hain.");
-                                } catch (err: any) {
-                                  setAuthError(err.message || "Password update fail hua.");
-                                } finally {
-                                  setAuthLoading(false);
-                                }
+                                setAuthResetSuccess(null);
                               }}
                               className="flex-1 py-1 px-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-bold transition-all text-center cursor-pointer shadow"
                             >
@@ -10848,6 +10837,8 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           const data = await res.json();
                           if (!res.ok) throw new Error(data.error || "Galat OTP! Kripya sahi code dalein.");
 
+                          if (!data.resetToken) throw new Error('Password reset verification token nahi mila. OTP dobara verify karein.');
+                          setVerifiedResetToken(data.resetToken);
                           setForgotStep('new-password');
                           setAuthResetSuccess("✓ OTP verify ho gaya! Ab apna naya password banayein.");
                           triggerQeToast("✓ OTP verified successfully!");
@@ -10956,13 +10947,14 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       setAuthError(null);
                       setAuthLoading(true);
                       try {
-                        const result = await resetPasswordWithNewPassword(targetEmail, newPass);
+                        const result = await resetPasswordWithNewPassword(targetEmail, newPass, verifiedResetToken);
                         if (result?.user) {
                           setAuthUser(result.user);
                           const name = result.user.displayName || targetEmail.split('@')[0];
                           setCustomUserName(name);
                           try { localStorage.setItem('user_profile_name', name); } catch {}
                         }
+                        setVerifiedResetToken('');
                         setIsGoogleAuthModalOpen(false);
                         triggerQeToast("🎉 Badhai ho! Naya password set ho gaya aur aap login ho gaye.");
                       } catch (err: any) {
