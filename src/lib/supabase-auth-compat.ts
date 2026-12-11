@@ -1,3 +1,4 @@
+import { App } from '@capacitor/app';
 import { supabase, getSupabaseUserDisplayName } from './supabase';
 
 export interface AppUser {
@@ -28,8 +29,38 @@ let cachedGoogleAccessToken: string | null = null;
 
 function getAuthRedirectUrl() {
   if (typeof window === 'undefined') return undefined;
+  const capacitor = (window as any).Capacitor;
+  if (capacitor?.isNativePlatform?.()) return 'miassistant://auth/callback';
   return String(import.meta.env.VITE_SUPABASE_AUTH_REDIRECT_URL || window.location.origin);
 }
+
+// Supabase's web callback remains unchanged. In an Android APK, Google returns
+// through the registered miassistant:// deep link and the PKCE code is exchanged
+// inside the same Supabase client/session used by the website.
+let nativeCallbackListenerStarted = false;
+function installNativeOAuthCallback() {
+  if (nativeCallbackListenerStarted || typeof window === 'undefined') return;
+  if (!(window as any).Capacitor?.isNativePlatform?.()) return;
+  nativeCallbackListenerStarted = true;
+  App.addListener('appUrlOpen', async ({ url }) => {
+    try {
+      const callback = new URL(url);
+      if (callback.protocol !== 'miassistant:' || callback.hostname !== 'auth' || callback.pathname !== '/callback') return;
+      const code = callback.searchParams.get('code');
+      if (!code) throw new Error('Google callback did not contain an authorization code.');
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) throw error;
+      currentUser = mapUser((await supabase.auth.getUser()).data.user as SupabaseUserLike);
+      window.history.replaceState({}, document.title, '/');
+    } catch (error) {
+      console.warn('MI Assistant Android Google callback failed:', error);
+    }
+  }).catch((error) => {
+    nativeCallbackListenerStarted = false;
+    console.warn('MI Assistant Android callback listener unavailable:', error);
+  });
+}
+installNativeOAuthCallback();
 
 function mapUser(user: SupabaseUserLike | null | undefined, accessToken?: string | null): AppUser | null {
   if (!user) return null;
