@@ -32,12 +32,12 @@ import {
   LogOut,
   Github
 } from 'lucide-react';
-import { logoutUser } from '../firebase';
+import { logoutUser } from '../supabase';
 
 export interface FullPageSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  firebaseUser: any;
+  authUser: any;
   selectedModel: string;
   setSelectedModel: (m: string) => void;
   availableModels: readonly any[] | any[];
@@ -76,7 +76,7 @@ export interface FullPageSettingsModalProps {
 export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
   isOpen,
   onClose,
-  firebaseUser,
+  authUser,
   selectedModel,
   setSelectedModel,
   availableModels,
@@ -141,7 +141,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
     { id: 'voice', label: 'Jarvis Voice System', icon: Volume2, badge: '24kHz' },
     { id: 'language', label: 'Language & Locale', icon: Globe },
     { id: 'features', label: 'Workspace Features', icon: Sliders },
-    { id: 'account', label: 'Account & Security', icon: ShieldCheck, badge: firebaseUser ? 'Synced' : 'Guest' },
+    { id: 'account', label: 'Account & Security', icon: ShieldCheck, badge: authUser ? 'Synced' : 'Guest' },
     { id: 'github', label: 'GitHub Integration', icon: Github, badge: 'Setup' }
   ];
 
@@ -273,14 +273,14 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
             <div className="mt-auto pt-4 border-t border-white/10">
               <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-950 font-black text-xs">
-                  {firebaseUser?.displayName?.charAt(0) || firebaseUser?.email?.charAt(0) || 'M'}
+                  {authUser?.displayName?.charAt(0) || authUser?.email?.charAt(0) || 'M'}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-white truncate">
-                    {firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || 'Guest User'}
+                    {authUser?.displayName || authUser?.email?.split('@')[0] || 'Guest User'}
                   </div>
                   <div className="text-[10px] text-slate-400 font-medium truncate">
-                    {firebaseUser?.email || 'M.i Workspace'}
+                    {authUser?.email || 'M.i Workspace'}
                   </div>
                 </div>
               </div>
@@ -737,14 +737,14 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                     <div className="flex items-center justify-between flex-wrap gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-950 font-black text-base shadow-lg shadow-amber-500/20">
-                          {firebaseUser?.displayName?.charAt(0) || firebaseUser?.email?.charAt(0) || 'M'}
+                          {authUser?.displayName?.charAt(0) || authUser?.email?.charAt(0) || 'M'}
                         </div>
                         <div>
                           <div className="font-bold text-sm text-white">
-                            {firebaseUser?.displayName || firebaseUser?.email || 'Logged In User'}
+                            {authUser?.displayName || authUser?.email || 'Logged In User'}
                           </div>
                           <div className="text-xs text-slate-400">
-                            {firebaseUser?.email || 'Authenticated Cloud Session'}
+                            {authUser?.email || 'Authenticated Cloud Session'}
                           </div>
                         </div>
                       </div>
@@ -906,7 +906,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
                           <Database className="w-4 h-4 text-emerald-400" />
-                          <span>Firestore Cloud Database</span>
+                          <span>Supabase Cloud Database</span>
                         </span>
                         <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                           Connected
@@ -938,7 +938,7 @@ export const FullPageSettingsModal: React.FC<FullPageSettingsModalProps> = ({
                     <div className="space-y-1">
                       <div className="font-bold text-xs text-rose-300">Reset Local Client Cache</div>
                       <p className="text-[11px] text-slate-400">
-                        Clears cached local preferences without deleting your Cloud Firestore database records.
+                        Clears cached local preferences without deleting your Supabase database records.
                       </p>
                     </div>
                     <button

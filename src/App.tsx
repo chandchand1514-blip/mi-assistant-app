@@ -9,9 +9,8 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { collection, query, where, onSnapshot, setDoc, getDoc, doc, deleteDoc } from 'firebase/firestore';
-import { auth, db, loginWithGoogle, loginWithGoogleRedirect, signInWithGoogleCredential, handleRedirectResult, getGoogleAuthUrl, signInWithGoogleTokenFromUrl, signUpWithEmail, loginWithEmail, logoutUser, sendPasswordReset, resetPasswordWithNewPassword, retrieveOrGenerateUserPassword, checkIfEmailRegistered, handleFirestoreError, OperationType, sanitizeForFirestore, isFirestoreQuotaExceeded, safeSetDoc } from './firebase';
+import { onAuthStateChanged, AppUser, collection, query, where, onSnapshot, setDoc, getDoc, doc, deleteDoc } from './supabase';
+import { auth, db, loginWithGoogle, loginWithGoogleRedirect, signInWithGoogleCredential, handleRedirectResult, getGoogleAuthUrl, signInWithGoogleTokenFromUrl, signUpWithEmail, loginWithEmail, logoutUser, sendPasswordReset, resetPasswordWithNewPassword, retrieveOrGenerateUserPassword, checkIfEmailRegistered, handleDatabaseError, OperationType, sanitizeForDatabase, isSupabaseQuotaExceeded, safeUpsert } from './supabase';
 import { GoogleChatModal } from './components/GoogleChatModal';
 import { GoogleSlidesModal } from './components/GoogleSlidesModal';
 import { AppVersionsModal, VersionItem } from './components/AppVersionsModal';
@@ -205,7 +204,7 @@ export default function App() {
 
   const activeSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
 
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authUser, setAuthUser] = useState<AppUser | null>(null);
   const [isGoogleAuthModalOpen, setIsGoogleAuthModalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
   const [customUserName, setCustomUserName] = useState<string>(() => {
@@ -225,20 +224,20 @@ export default function App() {
 
   // Dynamically resolve active user display name & avatar
   const activeDisplayName = useMemo(() => {
-    if (firebaseUser?.displayName?.trim()) return firebaseUser.displayName.trim();
+    if (authUser?.displayName?.trim()) return authUser.displayName.trim();
     if (customUserName?.trim()) return customUserName.trim();
-    if (firebaseUser?.email) return firebaseUser.email.split('@')[0];
+    if (authUser?.email) return authUser.email.split('@')[0];
     return 'Guest User';
-  }, [firebaseUser, customUserName]);
+  }, [authUser, customUserName]);
 
   const activeUserPhoto = useMemo(() => {
-    return firebaseUser?.photoURL || customUserPhoto || '';
-  }, [firebaseUser, customUserPhoto]);
+    return authUser?.photoURL || customUserPhoto || '';
+  }, [authUser, customUserPhoto]);
 
   // Normalized active user email for strict data isolation
   const currentUserEmail = useMemo(() => {
-    return (firebaseUser?.email || '').trim().toLowerCase();
-  }, [firebaseUser]);
+    return (authUser?.email || '').trim().toLowerCase();
+  }, [authUser]);
 
   // Derived user initials for stylish avatar
   const activeInitials = useMemo(() => {
@@ -260,6 +259,7 @@ export default function App() {
   const [customNewPassInput, setCustomNewPassInput] = useState('');
   const [isUpdatingCustomPass, setIsUpdatingCustomPass] = useState(false);
   const [forgotStep, setForgotStep] = useState<'email' | 'otp' | 'new-password'>('email');
+  const [verifiedResetToken, setVerifiedResetToken] = useState('');
   const [otpCodeInput, setOtpCodeInput] = useState('');
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
@@ -329,7 +329,38 @@ export default function App() {
     });
   };
 
-  // Override window.alert and handle deep link auth tokens
+  // Supabase Auth handles its PKCE callback automatically; only accept explicit Google ID credentials here.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const googleCredential =
+        searchParams.get('credential') ||
+        searchParams.get('id_token') ||
+        hashParams.get('credential') ||
+        hashParams.get('id_token');
+
+      if (googleCredential) {
+        signInWithGoogleCredential(googleCredential)
+          .then((result) => {
+            if (result?.user) triggerQeToast(`✓ Welcome, ${result.user.displayName || 'Google User'}!`);
+          })
+          .catch((error) => console.warn('Supabase Google credential verification failed:', error));
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (error) {
+      console.warn('Supabase auth callback parsing note:', error);
+    }
+
+    const originalAlert = window.alert;
+    window.alert = (msg?: any) => {
+      const messageStr = typeof msg === 'string' ? msg : String(msg || '');
+      showPremiumAlert(messageStr, 'M.i Assistant Notice', 'info');
+    };
+    return () => { window.alert = originalAlert; };
+  }, []);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       // Check for deep link auth token in URL parameters (?token=... or #token=...)
@@ -349,10 +380,10 @@ export default function App() {
         const authSuccess = searchParams.get('auth_success') || hashParams?.get('auth_success');
 
         if (token) {
-          // If it's a Google ID Token (JWT), sign in with Firebase/local credentials
+          // If it's a Google ID Token (JWT), sign in with Supabase/local credentials
           if (token.startsWith('ey') && token.includes('.')) {
             signInWithGoogleCredential(token).catch((err) => {
-              console.warn("Background Firebase token sync note:", err);
+              console.warn("Background Supabase token sync note:", err);
             });
           }
 
@@ -399,7 +430,7 @@ export default function App() {
   useEffect(() => {
     const handleLocalUser = (customUser: any) => {
       if (customUser) {
-        setFirebaseUser(customUser);
+        setAuthUser(customUser);
         if (customUser.displayName) {
           setCustomUserName(customUser.displayName);
         }
@@ -410,7 +441,7 @@ export default function App() {
       if (e.detail) {
         handleLocalUser(e.detail);
       } else {
-        setFirebaseUser(null);
+        setAuthUser(null);
         setCustomUserName('');
         setCustomUserPhoto('');
         setSessions([UNAUTHENTICATED_SESSION]);
@@ -421,8 +452,8 @@ export default function App() {
 
     const unsub = onAuthStateChanged(auth, (user) => {
       if (user) {
-        setFirebaseUser(user);
-        // Load profile from Firestore
+        setAuthUser(user);
+        // Load profile from Supabase
         getDoc(doc(db, 'user_profiles', user.uid)).then((snap) => {
           if (snap.exists()) {
             const data = snap.data();
@@ -439,7 +470,7 @@ export default function App() {
           console.warn('Profile fetch note:', err);
         });
 
-        // Sync authenticated user to Cloud SQL relational database
+        // Sync authenticated user to Supabase Database relational database
         user.getIdToken().then((token) => {
           fetch('/api/db/sync-user', {
             method: 'POST',
@@ -452,7 +483,7 @@ export default function App() {
               displayName: user.displayName,
               photoUrl: user.photoURL
             })
-          }).catch((err) => console.warn('Cloud SQL user sync note:', err));
+          }).catch((err) => console.warn('Supabase Database user sync note:', err));
         }).catch(() => {});
 
         // Fast load user-scoped cached sessions
@@ -474,23 +505,12 @@ export default function App() {
           console.error("User session cache load error:", e);
         }
       } else {
-        // Check if there is a local session
-        let localUser = null;
-        try {
-          const raw = localStorage.getItem('local_custom_auth_user');
-          if (raw) localUser = JSON.parse(raw);
-        } catch {}
-
-        if (localUser) {
-          handleLocalUser(localUser);
-        } else {
-          // Logged out - reset sessions to protect user privacy
-          setFirebaseUser(null);
-          setSessions([UNAUTHENTICATED_SESSION]);
-          setActiveSessionId('unauthenticated-session');
-          setCustomUserName('');
-          setCustomUserPhoto('');
-        }
+        // No Supabase session: never create or restore a fabricated local account.
+        setAuthUser(null);
+        setSessions([UNAUTHENTICATED_SESSION]);
+        setActiveSessionId('unauthenticated-session');
+        setCustomUserName('');
+        setCustomUserPhoto('');
       }
     });
 
@@ -601,21 +621,21 @@ export default function App() {
     };
   }, [isGoogleAuthModalOpen, authModeTab]);
 
-  // Sync sessions from Firestore per user when authenticated
+  // Sync sessions from Supabase per user when authenticated
   useEffect(() => {
-    if (!firebaseUser) return;
+    if (!authUser) return;
     const q = query(
       collection(db, 'sessions'),
-      where('userId', '==', firebaseUser.uid)
+      where('userId', '==', authUser.uid)
     );
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        const firestoreSessions: ChatSession[] = [];
+        const remoteSessions: ChatSession[] = [];
         snapshot.forEach((docSnap) => {
           if (deletedSessionIdsRef.current.has(docSnap.id)) return;
           const data = docSnap.data();
-          firestoreSessions.push({
+          remoteSessions.push({
             id: docSnap.id,
             title: data.title || 'New Conversation',
             messages: data.messages || [],
@@ -623,13 +643,13 @@ export default function App() {
           });
         });
 
-        if (firestoreSessions.length > 0) {
+        if (remoteSessions.length > 0) {
           setSessions((prevSessions) => {
-            // Preserve user's local order of sessions, update data from Firestore
+            // Preserve user's local order of sessions, update data from Supabase
             const updatedExisting = prevSessions
-              .filter((ps) => firestoreSessions.some((fs) => fs.id === ps.id))
+              .filter((ps) => remoteSessions.some((fs) => fs.id === ps.id))
               .map((ps) => {
-                const fs = firestoreSessions.find((f) => f.id === ps.id);
+                const fs = remoteSessions.find((f) => f.id === ps.id);
                 if (!fs) return ps;
                 if (ps.messages.length >= fs.messages.length) {
                   return { ...ps, isPinned: fs.isPinned ?? ps.isPinned, title: ps.title || fs.title };
@@ -638,18 +658,18 @@ export default function App() {
               });
 
             // Prepend any new remote sessions that are not yet in prevSessions
-            const newFromRemote = firestoreSessions.filter((fs) => !prevSessions.some((ps) => ps.id === fs.id));
+            const newFromRemote = remoteSessions.filter((fs) => !prevSessions.some((ps) => ps.id === fs.id));
             const merged = [...newFromRemote, ...updatedExisting];
-            const finalList = merged.length > 0 ? merged : firestoreSessions;
-            saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, finalList);
+            const finalList = merged.length > 0 ? merged : remoteSessions;
+            saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, finalList);
             return finalList;
           });
 
           setActiveSessionId((prev) => {
-            if (prev && prev !== 'unauthenticated-session' && firestoreSessions.some((s) => s.id === prev)) {
+            if (prev && prev !== 'unauthenticated-session' && remoteSessions.some((s) => s.id === prev)) {
               return prev;
             }
-            return firestoreSessions[0].id;
+            return remoteSessions[0].id;
           });
         } else {
           // Brand new user without any sessions in database -> initialize personalized session
@@ -661,28 +681,28 @@ export default function App() {
               {
                 id: `${initialUserSessionId}-welcome`,
                 role: 'ai',
-                content: `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! M.i Assistant active ho gaya hai.\n\nAapki saari chatting aur banaye gaye apps aapki email (${firebaseUser.email}) se jude database mein cloud par secure save rahenge. Main aapke liye kya banaun ya kis cheez mein madad karun?`,
+                content: `Namaste **${authUser.displayName || authUser.email?.split('@')[0] || 'User'}**! M.i Assistant active ho gaya hai.\n\nAapki saari chatting aur banaye gaye apps aapki email (${authUser.email}) se jude database mein cloud par secure save rahenge. Main aapke liye kya banaun ya kis cheez mein madad karun?`,
               },
             ],
           };
           setSessions([initialUserSession]);
           setActiveSessionId(initialUserSessionId);
-          safeSetDoc(doc(db, 'sessions', initialUserSessionId), sanitizeForFirestore({
+          safeUpsert(doc(db, 'sessions', initialUserSessionId), sanitizeForDatabase({
             id: initialUserSessionId,
             title: initialUserSession.title,
             messages: initialUserSession.messages,
             isPinned: false,
-            userId: firebaseUser.uid,
+            userId: authUser.uid,
             updatedAt: new Date().toISOString(),
           }));
         }
       },
       (error) => {
-        handleFirestoreError(error, OperationType.GET, 'sessions');
+        handleDatabaseError(error, OperationType.GET, 'sessions');
       }
     );
     return () => unsub();
-  }, [firebaseUser]);
+  }, [authUser]);
 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
@@ -705,34 +725,34 @@ export default function App() {
 
   // Sync activeSessionId to user-scoped localStorage
   useEffect(() => {
-    if (firebaseUser && activeSessionId && activeSessionId !== 'unauthenticated-session') {
+    if (authUser && activeSessionId && activeSessionId !== 'unauthenticated-session') {
       try {
-        localStorage.setItem(`gemini_active_session_id_${firebaseUser.uid}`, activeSessionId);
+        localStorage.setItem(`gemini_active_session_id_${authUser.uid}`, activeSessionId);
       } catch {}
     }
-  }, [activeSessionId, firebaseUser]);
+  }, [activeSessionId, authUser]);
 
   // Always cache user sessions in localStorage safely whenever sessions change
   useEffect(() => {
-    if (firebaseUser && sessions.length > 0) {
-      saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, sessions);
+    if (authUser && sessions.length > 0) {
+      saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, sessions);
     }
-  }, [sessions, firebaseUser]);
+  }, [sessions, authUser]);
 
-  // Sync sessions to Firestore when local sessions change and user is logged in (debounced)
+  // Sync sessions to Supabase when local sessions change and user is logged in (debounced)
   useEffect(() => {
-    if (!firebaseUser || sessions.length === 0) return;
+    if (!authUser || sessions.length === 0) return;
     const timer = setTimeout(() => {
       sessions.forEach((s) => {
         if (s.id === 'unauthenticated-session') return;
-        safeSetDoc(
+        safeUpsert(
           doc(db, 'sessions', s.id),
-          sanitizeForFirestore({
+          sanitizeForDatabase({
             id: s.id,
             title: s.title,
             messages: s.messages,
             isPinned: s.isPinned || false,
-            userId: firebaseUser.uid,
+            userId: authUser.uid,
             updatedAt: new Date().toISOString(),
           }),
           { merge: true }
@@ -740,7 +760,7 @@ export default function App() {
       });
     }, 2000);
     return () => clearTimeout(timer);
-  }, [sessions, firebaseUser]);
+  }, [sessions, authUser]);
 
   const [input, setInput] = useState('');
   const [ttsError, setTtsError] = useState('');
@@ -793,7 +813,7 @@ export default function App() {
       try {
         finalUrl = await getGoogleAuthUrl();
       } catch {
-        finalUrl = 'https://fluted-voyager-004qf.firebaseapp.com/__/auth/handler';
+        finalUrl = window.location.origin;
       }
     }
 
@@ -1155,7 +1175,7 @@ Showing lines 1 to 200
         lines: '50-180',
         cwd: '/',
         instruction: 'Scanning active state schemas and AI assistant modules',
-        output: `Searching pattern in /src:\n- src/App.tsx: Found state handlers\n- src/components/FullPageSettingsModal.tsx: Voice settings matching\n- src/firebase.ts: Cloud Firestore synchronization verified`,
+        output: `Searching pattern in /src:\n- src/App.tsx: Found state handlers\n- src/components/FullPageSettingsModal.tsx: Voice settings matching\n- src/supabase.ts: Cloud Supabase synchronization verified`,
         durationMs: 85,
         status: 'running',
         timestamp: 'Just now'
@@ -1443,10 +1463,10 @@ Showing lines 1 to 200
 
       if (data && data.success) {
         if (data.isApproved || data.status === 'active') {
-          // Status changed to ACTIVE / APPROVED by admin on Telegram / Firebase!
+          // Status changed to ACTIVE / APPROVED by admin on Telegram / Supabase!
           setUtrStatus('active');
           setUtrError(null);
-          setUtrSuccess(`🎉 UTR ${utrToCheck} Approved! Admin Telegram & Firebase Confirmation received. 1-Day Pass is now ACTIVE!`);
+          setUtrSuccess(`🎉 UTR ${utrToCheck} Approved! Admin Telegram & Supabase Confirmation received. 1-Day Pass is now ACTIVE!`);
           
           handleUnlockPremiumPass(`🎉 UTR ${utrToCheck} Approved! 1-Day Pass Active for 24 Hours.`);
           
@@ -1485,7 +1505,7 @@ Showing lines 1 to 200
 
           return true;
         } else if (data.status === 'rejected') {
-          // Admin clicked Reject on Telegram / Firebase!
+          // Admin clicked Reject on Telegram / Supabase!
           setUtrStatus('rejected');
           setPendingUtr(null);
           setUtrSuccess(null);
@@ -1509,96 +1529,56 @@ Showing lines 1 to 200
     return false;
   };
 
-  // Real-time Firebase Firestore listener: Listens directly to payment_utrs collection document
+  // Poll the trusted MI Assistant API for payment status; client access to payment_utrs is blocked by RLS.
   useEffect(() => {
     if (!pendingUtr || utrStatus === 'active') return;
-
-    let unsubscribe: (() => void) | null = null;
-    try {
-      const utrDocRef = doc(db, 'payment_utrs', pendingUtr);
-      unsubscribe = onSnapshot(utrDocRef, (snap) => {
-        if (snap.exists()) {
-          const docData = snap.data();
-          const remoteStatus = docData?.status;
-          console.log(`Real-time Firestore update for UTR ${pendingUtr}:`, remoteStatus);
-
-          if (remoteStatus === 'approved' || remoteStatus === 'active') {
-            // Status changed to ACTIVE in Firebase Firestore
-            setUtrStatus('active');
-            setUtrError(null);
-            setUtrSuccess(`🎉 UTR ${pendingUtr} Verified in Firebase! Admin Approval confirmed. 1-Day Pass is now ACTIVE!`);
-            
-            handleUnlockPremiumPass(`🎉 UTR ${pendingUtr} Approved by Admin! 1-Day Pass Active for 24 Hours.`);
-            
-            const updatedHist = utrHistory.map(h => h.utr === pendingUtr ? { ...h, status: 'Approved & Active' } : h);
-            if (!updatedHist.find(h => h.utr === pendingUtr)) {
-              updatedHist.unshift({
-                utr: pendingUtr,
-                amount: 19,
-                timestamp: new Date().toLocaleString(),
-                status: 'Approved & Active'
-              });
-            }
-            saveUtrHistory(updatedHist);
-
-            setPaymentToast({
-              message: `🎉 UTR (${pendingUtr}) Approved by Admin in Firebase! 1-Day Pass is ACTIVE!`,
-              type: 'success'
+    let active = true;
+    const pollStatus = async () => {
+      try {
+        const response = await fetch('/api/utr/status?utr=' + encodeURIComponent(pendingUtr), {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!active || result?.success !== true) return;
+        if (result.status === 'approved' || result.status === 'active') {
+          setUtrStatus('active');
+          setUtrError(null);
+          setUtrSuccess(`🎉 UTR ${pendingUtr} verified. Admin approval confirmed; your pass is now active!`);
+          handleUnlockPremiumPass(`🎉 UTR ${pendingUtr} approved. Pass active.`);
+          const updatedHistory = utrHistory.map((item) =>
+            item.utr === pendingUtr ? { ...item, status: 'Approved & Active' } : item
+          );
+          if (!updatedHistory.some((item) => item.utr === pendingUtr)) {
+            updatedHistory.unshift({
+              utr: pendingUtr,
+              amount: 19,
+              timestamp: new Date().toLocaleString(),
+              status: 'Approved & Active'
             });
-            triggerQeToast(`🎉 1-Day Pass Active & Verified!`);
-
-            // Audio confirmation chime
-            try {
-              const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-              const osc = audioCtx.createOscillator();
-              const gain = audioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-              osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
-              gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-              osc.connect(gain);
-              gain.connect(audioCtx.destination);
-              osc.start();
-              osc.stop(audioCtx.currentTime + 0.3);
-            } catch (_) {}
-          } else if (remoteStatus === 'rejected') {
-            // Status marked as rejected in Firebase Firestore
-            setUtrStatus('rejected');
-            setPendingUtr(null);
-            setUtrSuccess(null);
-            setUtrError('Payment Rejected! Kripya sahi UTR daalein');
-            setPaymentToast({
-              message: '❌ Payment Rejected! Kripya sahi 12-digit UTR submit karein.',
-              type: 'error'
-            });
-            triggerQeToast('❌ Payment Rejected by Admin! Kripya dobara submit karein.');
-            
-            const updatedHist = utrHistory.map(h => h.utr === pendingUtr ? { ...h, status: 'Rejected by Admin' } : h);
-            saveUtrHistory(updatedHist);
           }
+          saveUtrHistory(updatedHistory);
+          triggerQeToast('🎉 1-Day Pass Active & Verified!');
+        } else if (result.status === 'rejected') {
+          setUtrStatus('rejected');
+          setPendingUtr(null);
+          setUtrSuccess(null);
+          setUtrError('Payment Rejected! Kripya sahi 12-digit UTR daalein.');
+          setPaymentToast({ message: '❌ Payment Rejected! Please submit a valid 12-digit UTR.', type: 'error' });
         }
-      }, (err) => {
-        console.warn('Firestore onSnapshot listener notice:', err);
-      });
-    } catch (e) {
-      console.warn('Firestore subscription initialization notice:', e);
-    }
-
-    // Secondary backup interval polling
-    const interval = setInterval(async () => {
-      setPollingAttempts(prev => prev + 1);
-      const isApproved = await checkUtrStatus(pendingUtr, true);
-      if (isApproved) {
-        clearInterval(interval);
+      } catch (error) {
+        console.warn('Supabase UTR status poll note:', error);
       }
-    }, 2500);
-
+    };
+    void pollStatus();
+    const interval = setInterval(pollStatus, 2500);
     return () => {
-      if (unsubscribe) unsubscribe();
+      active = false;
       clearInterval(interval);
     };
   }, [utrStatus, pendingUtr, utrHistory]);
+
 
   const handleSubmitUtr = async (customUtr?: string, e?: React.FormEvent | React.MouseEvent) => {
     if (e && e.preventDefault) {
@@ -1622,7 +1602,7 @@ Showing lines 1 to 200
       return;
     }
 
-    // STRICT: Always transition to PENDING in Firebase and state. Real Telegram notification dispatch!
+    // STRICT: Always transition to PENDING in Supabase and state. Real Telegram notification dispatch!
     setUtrError(null);
     setLastFetchError(null);
     setUtrSuccess(null);
@@ -1636,28 +1616,14 @@ Showing lines 1 to 200
       utr: cleanUtr,
       amount: 19,
       action: 'verify_utr',
-      customerName: firebaseUser?.displayName || 'Chand Babu',
-      customerPhone: firebaseUser?.phoneNumber || '919876543210',
+      customerName: authUser?.displayName || 'Chand Babu',
+      customerPhone: authUser?.phoneNumber || '919876543210',
       phonepeTxnId: phonepeTxnId || `MIPAY_${cleanUtr}`,
       note: 'M.i Assistant 1-Day Pass Activation',
       timestamp: new Date().toISOString()
     };
 
-    // 1. Create/Set document in Firebase Firestore with status: 'pending'
-    try {
-      safeSetDoc(doc(db, 'payment_utrs', cleanUtr), sanitizeForFirestore({
-        utr: cleanUtr,
-        amount: 19,
-        customerName: firebaseUser?.displayName || 'Chand Babu',
-        customerPhone: firebaseUser?.phoneNumber || '919876543210',
-        status: 'pending',
-        submittedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      }), { merge: true });
-      console.log('Firebase Firestore record created for UTR:', cleanUtr);
-    } catch (fsWriteErr) {
-      console.warn('Direct Firestore write notice (will also be synced via backend):', fsWriteErr);
-    }
+    // Payment status is stored by the trusted server, never written directly from the browser.
 
     // 2. Exact fetch() as requested by user with alert() on success and error
     fetch('https://mi-payment.vercel.app/payment.php?action=verify_utr', {
@@ -1669,8 +1635,8 @@ Showing lines 1 to 200
         action: 'verify_utr',
         utr: cleanUtr,
         amount: '19',
-        customerName: firebaseUser?.displayName || 'Chand Babu',
-        customerPhone: firebaseUser?.phoneNumber || '919876543210',
+        customerName: authUser?.displayName || 'Chand Babu',
+        customerPhone: authUser?.phoneNumber || '919876543210',
         phonepeTxnId: phonepeTxnId || `MIPAY_${cleanUtr}`,
         note: 'M.i Assistant 1-Day Pass Activation'
       })
@@ -1707,7 +1673,7 @@ Showing lines 1 to 200
           type: 'error'
         });
       } else {
-        // STRICT: Stay pending waiting for admin approval on Telegram/Firebase
+        // STRICT: Stay pending waiting for admin approval on Telegram/Supabase
         setUtrStatus('pending');
         setUtrSuccess(`⏳ UTR ${cleanUtr} submit ho gaya! Admin Telegram approval ki pratiksha hai...`);
       }
@@ -2668,8 +2634,8 @@ Showing lines 1 to 200
       const target = { ...prev[idx], lastActiveAt: Date.now() };
       const rest = prev.filter(s => s.id !== sessionId);
       const reordered = [target, ...rest];
-      if (firebaseUser && sessionId !== 'unauthenticated-session') {
-        saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, reordered);
+      if (authUser && sessionId !== 'unauthenticated-session') {
+        saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, reordered);
       } else {
         saveSessionsSafely('gemini_chat_sessions', reordered);
       }
@@ -2688,16 +2654,16 @@ Showing lines 1 to 200
       localStorage.setItem('gemini_deleted_sessions', JSON.stringify(Array.from(deletedSessionIdsRef.current)));
     } catch {}
 
-    if (firebaseUser && deleteTargetSessionId !== 'unauthenticated-session') {
+    if (authUser && deleteTargetSessionId !== 'unauthenticated-session') {
       deleteDoc(doc(db, 'sessions', deleteTargetSessionId)).catch(err => {
-        console.warn('Firestore session delete note:', err);
+        console.warn('Supabase session delete note:', err);
       });
     }
 
     const filtered = sessions.filter(s => s.id !== deleteTargetSessionId);
 
-    if (firebaseUser) {
-      saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, filtered);
+    if (authUser) {
+      saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, filtered);
     } else {
       saveSessionsSafely('gemini_chat_sessions', filtered);
     }
@@ -2711,26 +2677,26 @@ Showing lines 1 to 200
           {
             id: `${newSessId}-msg`,
             role: 'ai',
-            content: firebaseUser 
-              ? `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
+            content: authUser 
+              ? `Namaste **${authUser.displayName || authUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
               : 'Hello! I am your M.i Assistant. How can I help you today?',
           },
         ],
       };
       setSessions([newDefaultSession]);
       setActiveSessionId(newSessId);
-      if (firebaseUser) {
-        saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, [newDefaultSession]);
+      if (authUser) {
+        saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, [newDefaultSession]);
       } else {
         saveSessionsSafely('gemini_chat_sessions', [newDefaultSession]);
       }
-      if (firebaseUser) {
-        safeSetDoc(doc(db, 'sessions', newSessId), sanitizeForFirestore({
+      if (authUser) {
+        safeUpsert(doc(db, 'sessions', newSessId), sanitizeForDatabase({
           id: newSessId,
           title: newDefaultSession.title,
           messages: newDefaultSession.messages,
           isPinned: false,
-          userId: firebaseUser.uid,
+          userId: authUser.uid,
           updatedAt: new Date().toISOString(),
         }));
       }
@@ -3472,7 +3438,7 @@ Showing lines 1 to 200
   stopListeningVoiceRef.current = stopListeningVoice;
 
   const startListeningVoice = async () => {
-    if (!firebaseUser) return;
+    if (!authUser) return;
     if (isListeningRef.current) return;
     if (isLiveMicMutedRef.current) return;
 
@@ -3599,7 +3565,7 @@ Showing lines 1 to 200
   startListeningVoiceRef.current = startListeningVoice;
 
   const toggleListening = async () => {
-    if (!firebaseUser) {
+    if (!authUser) {
       setAuthError("🔒 Voice Typing use karne ke liye pehle apna Email ID se Login ya Sign Up karein!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -3619,7 +3585,7 @@ Showing lines 1 to 200
   };
 
   const startGeminiLiveSession = () => {
-    if (!firebaseUser) {
+    if (!authUser) {
       setAuthError("🔒 M.i Voice Assistant use karne ke liye pehle apna Email ID se Login ya Sign Up karein!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -4474,7 +4440,7 @@ if __name__ == "__main__":
   };
 
   const handleNewChat = () => {
-    if (!firebaseUser) {
+    if (!authUser) {
       setAuthError("🔒 Naya chat shuru karne ke liye pehle apna Email ID se Login ya Sign Up karein!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -4487,18 +4453,18 @@ if __name__ == "__main__":
         {
           id: `${sessionId}-msg`,
           role: 'ai',
-          content: `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai. Aap kya puchhna ya banana chahte hain?`,
+          content: `Namaste **${authUser.displayName || authUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai. Aap kya puchhna ya banana chahte hain?`,
         },
       ],
     };
     setSessions([newSession, ...sessions]);
     setActiveSessionId(newSession.id);
-    safeSetDoc(doc(db, 'sessions', sessionId), sanitizeForFirestore({
+    safeUpsert(doc(db, 'sessions', sessionId), sanitizeForDatabase({
       id: sessionId,
       title: newSession.title,
       messages: newSession.messages,
       isPinned: false,
-      userId: firebaseUser.uid,
+      userId: authUser.uid,
       updatedAt: new Date().toISOString(),
     }));
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -4526,8 +4492,8 @@ if __name__ == "__main__":
 
       const rest = prev.filter(item => item.id !== sessionId);
       const reorderedList = [updatedSession, ...rest];
-      if (firebaseUser && sessionId !== 'unauthenticated-session') {
-        saveSessionsSafely(`gemini_chat_sessions_${firebaseUser.uid}`, reorderedList);
+      if (authUser && sessionId !== 'unauthenticated-session') {
+        saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, reorderedList);
       } else {
         saveSessionsSafely('gemini_chat_sessions', reorderedList);
       }
@@ -4538,9 +4504,9 @@ if __name__ == "__main__":
   const handleDeleteSession = (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     deletedSessionIdsRef.current.add(sessionId);
-    if (firebaseUser && sessionId !== 'unauthenticated-session') {
+    if (authUser && sessionId !== 'unauthenticated-session') {
       deleteDoc(doc(db, 'sessions', sessionId)).catch(err => {
-        console.warn('Firestore delete session note:', err);
+        console.warn('Supabase delete session note:', err);
       });
     }
 
@@ -4555,21 +4521,21 @@ if __name__ == "__main__":
           {
             id: `${newSessId}-msg`,
             role: 'ai',
-            content: firebaseUser 
-              ? `Namaste **${firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
+            content: authUser 
+              ? `Namaste **${authUser.displayName || authUser.email?.split('@')[0] || 'User'}**! Nayi conversation ready hai.`
               : 'Hello! I am your M.i Assistant. How can I help you today?',
           },
         ],
       };
       setSessions([newSession]);
       setActiveSessionId(newSessId);
-      if (firebaseUser) {
-        safeSetDoc(doc(db, 'sessions', newSessId), sanitizeForFirestore({
+      if (authUser) {
+        safeUpsert(doc(db, 'sessions', newSessId), sanitizeForDatabase({
           id: newSessId,
           title: newSession.title,
           messages: newSession.messages,
           isPinned: false,
-          userId: firebaseUser.uid,
+          userId: authUser.uid,
           updatedAt: new Date().toISOString(),
         }));
       }
@@ -4654,7 +4620,7 @@ if __name__ == "__main__":
     if (e) e.preventDefault();
 
     // Check if user is authenticated before allowing any command to AI
-    if (!firebaseUser) {
+    if (!authUser) {
       setAuthError("🔒 AI ko command dene ke liye pehle apna Email ID se Login ya Sign Up karein. Isse aapka sara chatting data aur banaye gaye apps aapki email ID par cloud database mein safe save rahenge!");
       setIsGoogleAuthModalOpen(true);
       return;
@@ -4901,9 +4867,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
        * 🎨 AI Image Generator: Text-to-image generator utilizing live high-speed rendering (\`https://image.pollinations.ai/prompt/\${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&enhance=true&model=flux\`) with instant preview and download buttons.
        * 👁️ AI Vision & Photo Scanner: Image upload/camera input analyzed by AI with detailed breakdowns.
        * 🎙️ AI Voice Assistant: Speech recognition for voice typing + SpeechSynthesis read-aloud voice.
-  3. Firebase & Cloud Database Integrations Power:
+  3. Supabase & Cloud Database Integrations Power:
      When the user asks for database, login, user accounts, or cloud storage:
-     - Integrate real Firebase Firestore collections, real-time snapshot sync, Google Auth / Email Sign-In, and local persistence fallback.
+     - Integrate real Supabase Supabase collections, real-time snapshot sync, Google Auth / Email Sign-In, and local persistence fallback.
      - Never drop user data; structure persistent collections (e.g. users, tasks, items, logs, messages) cleanly.
   4. Camera Option:
      Add direct camera snapshot using \`<input type="file" accept="image/*" capture="environment">\` or HTML5 getUserMedia video capture.
@@ -5641,7 +5607,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!firebaseUser) {
+                  if (!authUser) {
                     setAuthModeTab('google');
                     setIsGoogleAuthModalOpen(true);
                     return;
@@ -5668,10 +5634,10 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 <UserAvatar
                   photoUrl={activeUserPhoto}
                   name={activeDisplayName}
-                  email={firebaseUser?.email || ''}
+                  email={authUser?.email || ''}
                   size="md"
                   shape="rounded-xl"
-                  showBadge={!!firebaseUser}
+                  showBadge={!!authUser}
                   className="group-hover:scale-105 transition-transform"
                 />
                 <div className="min-w-0 flex flex-col">
@@ -5679,7 +5645,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                     {activeDisplayName}
                   </span>
                   <span className="text-[10px] text-slate-400 font-medium truncate mt-0.5">
-                    {firebaseUser?.email || 'M.i Workspace'}
+                    {authUser?.email || 'M.i Workspace'}
                   </span>
                 </div>
               </div>
@@ -6021,7 +5987,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 </div>
 
                 {/* Google Sign Up / Active User Account Banner (Only show if not signed in and no custom username entered) */}
-                {!firebaseUser && !customUserName && (
+                {!authUser && !customUserName && (
                   <div 
                     onClick={() => setIsGoogleAuthModalOpen(true)}
                     className="p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-all shadow-lg group active:scale-[0.99] bg-gradient-to-r from-indigo-950/80 via-purple-950/80 to-indigo-950/80 hover:from-indigo-900 hover:to-purple-900 border-indigo-500/30"
@@ -7572,7 +7538,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       <FullPageSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        firebaseUser={firebaseUser}
+        authUser={authUser}
         selectedModel={selectedModel}
         setSelectedModel={setSelectedModel}
         availableModels={AVAILABLE_MODELS}
@@ -8200,7 +8166,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           {utrSubmitting ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                              <span>Sending to Firebase & Telegram...</span>
+                              <span>Sending to Supabase & Telegram...</span>
                             </>
                           ) : (
                             <>
@@ -8484,7 +8450,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           {utrSubmitting ? (
                             <>
                               <Loader2 className="w-4 h-4 animate-spin text-white" />
-                              <span>Sending to Firebase & Telegram...</span>
+                              <span>Sending to Supabase & Telegram...</span>
                             </>
                           ) : (
                             <>
@@ -10044,15 +10010,15 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   <Sparkles className="w-7 h-7 text-white" />
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  {firebaseUser ? 'Aapka Account' : 'Welcome to M.i Assistant'}
+                  {authUser ? 'Aapka Account' : 'Welcome to M.i Assistant'}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-xs mx-auto">
-                  {firebaseUser ? 'Manage your profile and account settings' : 'Sign in ya create account karein aur AI assistant features access karein'}
+                  {authUser ? 'Manage your profile and account settings' : 'Sign in ya create account karein aur AI assistant features access karein'}
                 </p>
               </div>
 
               {/* Body */}
-              {!firebaseUser ? (
+              {!authUser ? (
                 <div className="space-y-4">
                   {/* Mode Selector Tabs */}
                   <div className="grid grid-cols-3 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-[11px] font-bold gap-1">
@@ -10222,24 +10188,12 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             <button
                               type="button"
                               disabled={authLoading}
-                              onClick={async () => {
-                                setAuthLoading(true);
+                              onClick={() => {
+                                setAuthModeTab('forgot');
+                                setForgotStep('email');
+                                setVerifiedResetToken('');
                                 setAuthError(null);
-                                try {
-                                  const res = await resetPasswordWithNewPassword(authEmailInput.trim().toLowerCase(), authPasswordInput);
-                                  if (res?.user) {
-                                    setFirebaseUser(res.user);
-                                    const name = res.user.displayName || authEmailInput.split('@')[0];
-                                    setCustomUserName(name);
-                                    try { localStorage.setItem('user_profile_name', name); } catch {}
-                                  }
-                                  setIsGoogleAuthModalOpen(false);
-                                  triggerQeToast("✓ Naya password set ho gaya! Aap login ho chuke hain.");
-                                } catch (err: any) {
-                                  setAuthError(err.message || "Password update fail hua.");
-                                } finally {
-                                  setAuthLoading(false);
-                                }
+                                setAuthResetSuccess(null);
                               }}
                               className="flex-1 py-1 px-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-bold transition-all text-center cursor-pointer shadow"
                             >
@@ -10284,7 +10238,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         try {
                           const res = await signUpWithEmail(authEmailInput, authPasswordInput, authNameInput.trim() || 'M.i User');
                           if (res) {
-                            setFirebaseUser(res);
+                            setAuthUser(res);
                             const name = authNameInput.trim() || res.displayName || 'M.i User';
                             setCustomUserName(name);
                             try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10303,7 +10257,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             try {
                               const autoUser = await loginWithEmail(authEmailInput, authPasswordInput);
                               if (autoUser) {
-                                setFirebaseUser(autoUser);
+                                setAuthUser(autoUser);
                                 const name = autoUser.displayName || authNameInput.trim() || authEmailInput.split('@')[0];
                                 setCustomUserName(name);
                                 try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10406,7 +10360,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         try {
                           const res = await loginWithEmail(authEmailInput, authPasswordInput);
                           if (res) {
-                            setFirebaseUser(res);
+                            setAuthUser(res);
                             const name = res.displayName || authEmailInput.split('@')[0];
                             setCustomUserName(name);
                             try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10502,7 +10456,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           try {
                             const res = await loginWithGoogleRedirect();
                             if (res?.user) {
-                              setFirebaseUser(res.user);
+                              setAuthUser(res.user);
                               const name = res.user.displayName || res.user.email?.split('@')[0] || 'Google User';
                               setCustomUserName(name);
                               try { localStorage.setItem('user_profile_name', name); } catch {}
@@ -10539,9 +10493,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 <div className="space-y-3">
                   <div className="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 flex items-center gap-2.5">
                     <UserAvatar
-                      photoUrl={firebaseUser.photoURL || customUserPhoto}
-                      name={firebaseUser.displayName || customUserName}
-                      email={firebaseUser.email || ''}
+                      photoUrl={authUser.photoURL || customUserPhoto}
+                      name={authUser.displayName || customUserName}
+                      email={authUser.email || ''}
                       size="md"
                       shape="rounded-full"
                       showBadge={true}
@@ -10551,8 +10505,8 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         <Check className="w-3.5 h-3.5" />
                         <span>Connected</span>
                       </div>
-                      <h3 className="text-xs font-bold text-white truncate">{firebaseUser.displayName || customUserName || 'User'}</h3>
-                      <p className="text-[10px] text-slate-300 truncate font-mono">{firebaseUser.email}</p>
+                      <h3 className="text-xs font-bold text-white truncate">{authUser.displayName || customUserName || 'User'}</h3>
+                      <p className="text-[10px] text-slate-300 truncate font-mono">{authUser.email}</p>
                     </div>
                   </div>
 
@@ -10577,7 +10531,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       type="button"
                       onClick={async () => {
                         await logoutUser();
-                        setFirebaseUser(null);
+                        setAuthUser(null);
                         setCustomUserName('');
                         setCustomUserPhoto('');
                         setAuthModeTab('login');
@@ -10883,6 +10837,8 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           const data = await res.json();
                           if (!res.ok) throw new Error(data.error || "Galat OTP! Kripya sahi code dalein.");
 
+                          if (!data.resetToken) throw new Error('Password reset verification token nahi mila. OTP dobara verify karein.');
+                          setVerifiedResetToken(data.resetToken);
                           setForgotStep('new-password');
                           setAuthResetSuccess("✓ OTP verify ho gaya! Ab apna naya password banayein.");
                           triggerQeToast("✓ OTP verified successfully!");
@@ -10991,13 +10947,14 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       setAuthError(null);
                       setAuthLoading(true);
                       try {
-                        const result = await resetPasswordWithNewPassword(targetEmail, newPass);
+                        const result = await resetPasswordWithNewPassword(targetEmail, newPass, verifiedResetToken);
                         if (result?.user) {
-                          setFirebaseUser(result.user);
+                          setAuthUser(result.user);
                           const name = result.user.displayName || targetEmail.split('@')[0];
                           setCustomUserName(name);
                           try { localStorage.setItem('user_profile_name', name); } catch {}
                         }
+                        setVerifiedResetToken('');
                         setIsGoogleAuthModalOpen(false);
                         triggerQeToast("🎉 Badhai ho! Naya password set ho gaya aur aap login ho gaye.");
                       } catch (err: any) {
@@ -11622,7 +11579,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       <UserProfileModal
         isOpen={isUserProfileModalOpen}
         onClose={() => setIsUserProfileModalOpen(false)}
-        firebaseUser={firebaseUser}
+        authUser={authUser}
         customUserName={customUserName}
         onUpdateCustomUserName={(name) => {
           setCustomUserName(name);
