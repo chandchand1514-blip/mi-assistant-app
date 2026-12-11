@@ -38,27 +38,36 @@ function getAuthRedirectUrl() {
 // through the registered miassistant:// deep link and the PKCE code is exchanged
 // inside the same Supabase client/session used by the website.
 let nativeCallbackListenerStarted = false;
+let nativeCallbackInProgress = false;
+async function handleNativeOAuthCallback(url: string) {
+  if (nativeCallbackInProgress || typeof window === 'undefined') return;
+  try {
+    const callback = new URL(url);
+    if (callback.protocol !== 'miassistant:' || callback.hostname !== 'auth' || callback.pathname !== '/callback') return;
+    const code = callback.searchParams.get('code');
+    if (!code) throw new Error('Google callback did not contain an authorization code.');
+    nativeCallbackInProgress = true;
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    currentUser = mapUser((await supabase.auth.getUser()).data.user as SupabaseUserLike);
+    window.history.replaceState({}, document.title, '/');
+  } catch (error) {
+    console.warn('MI Assistant Android Google callback failed:', error);
+  } finally {
+    nativeCallbackInProgress = false;
+  }
+}
 function installNativeOAuthCallback() {
   if (nativeCallbackListenerStarted || typeof window === 'undefined') return;
   if (!(window as any).Capacitor?.isNativePlatform?.()) return;
   nativeCallbackListenerStarted = true;
-  App.addListener('appUrlOpen', async ({ url }) => {
-    try {
-      const callback = new URL(url);
-      if (callback.protocol !== 'miassistant:' || callback.hostname !== 'auth' || callback.pathname !== '/callback') return;
-      const code = callback.searchParams.get('code');
-      if (!code) throw new Error('Google callback did not contain an authorization code.');
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) throw error;
-      currentUser = mapUser((await supabase.auth.getUser()).data.user as SupabaseUserLike);
-      window.history.replaceState({}, document.title, '/');
-    } catch (error) {
-      console.warn('MI Assistant Android Google callback failed:', error);
-    }
-  }).catch((error) => {
+  App.addListener('appUrlOpen', ({ url }) => handleNativeOAuthCallback(url)).catch((error) => {
     nativeCallbackListenerStarted = false;
     console.warn('MI Assistant Android callback listener unavailable:', error);
   });
+  App.getLaunchUrl().then((launch) => {
+    if (launch?.url) return handleNativeOAuthCallback(launch.url);
+  }).catch((error) => console.warn('MI Assistant Android launch callback unavailable:', error));
 }
 installNativeOAuthCallback();
 
@@ -155,7 +164,9 @@ export async function loginWithGoogleRedirect() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: typeof window !== 'undefined' ? window.location.href : undefined,
+      redirectTo: typeof window !== 'undefined' && (window as any).Capacitor?.isNativePlatform?.()
+        ? getAuthRedirectUrl()
+        : typeof window !== 'undefined' ? window.location.href : undefined,
       queryParams: { prompt: 'select_account' },
     },
   });
