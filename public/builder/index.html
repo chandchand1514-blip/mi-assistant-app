@@ -266,7 +266,7 @@ function setMainPage(page){$('buildForm').hidden=page!=='builder';$('savedAppsPa
 function showBuilderPage(){setMainPage('builder');}
 function showSavedAppsPage(){setMainPage('apps');}
 $('openBuilderPage')?.addEventListener('click',showBuilderPage);
-$('openSavedAppsPage')?.addEventListener('click',showSavedAppsPage);
+$('openSavedAppsPage')?.addEventListener('click',()=>{showSavedAppsPage();fetchApps();});
 $('appDetailsBack')?.addEventListener('click',showSavedAppsPage);
 $('toggleBuildReview')?.addEventListener('click',()=>{const box=$('buildReview'),btn=$('toggleBuildReview');box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));btn.textContent=box.hidden?'Show Details':'Hide Details';if(!box.hidden)updateBuildReview();});
 let activeDetailsId=null;
