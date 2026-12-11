@@ -33,15 +33,21 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 });
 
 export async function signInWithGoogle() {
+  if (typeof window === 'undefined') throw new Error('Google sign-in browser context unavailable.');
+  const redirectTo = window.location.origin + window.location.pathname;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: window.location.origin,
+      redirectTo,
       queryParams: { prompt: 'select_account' },
+      skipBrowserRedirect: true,
     },
   });
   if (error) throw error;
-  return data;
+  if (!data.url) throw new Error('Supabase Google sign-in URL generate nahi hua.');
+  // Navigate in the current tab; this avoids popup blockers and preserves PKCE state.
+  window.location.assign(data.url);
+  return { ...data, redirecting: true };
 }
 
 export async function signUpWithEmail(email: string, password: string, displayName: string) {
@@ -142,9 +148,36 @@ export async function loginWithGoogleRedirect() {
 }
 
 export async function handleRedirectResult() {
-  const { data, error } = await supabase.auth.getSession();
+  // First allow supabase-js to finish its built-in PKCE URL processing.
+  let { data, error } = await supabase.auth.getSession();
   if (error) throw error;
-  return { user: mapSupabaseUser(data.session?.user || null, data.session?.access_token) };
+
+  // Some hosted/webview returns leave ?code= in the URL before a session is ready.
+  // Exchange it explicitly as a fallback, then re-read the persisted session.
+  if (!data.session && typeof window !== 'undefined') {
+    const code = new URLSearchParams(window.location.search).get('code');
+    if (code) {
+      const exchange = await supabase.auth.exchangeCodeForSession(code);
+      if (exchange.error) {
+        const retry = await supabase.auth.getSession();
+        if (!retry.error && retry.data.session) {
+          data = retry.data;
+        } else {
+          throw exchange.error;
+        }
+      } else {
+        data = { session: exchange.data.session, user: exchange.data.user };
+      }
+      if (data.session) {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+    }
+  }
+
+  const session = data.session;
+  if (session?.provider_token) cachedGoogleAccessToken = session.provider_token;
+  return { user: mapSupabaseUser(session?.user || null, session?.access_token) };
 }
 
 export async function signInWithGoogleTokenFromUrl() {
