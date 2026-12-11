@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, X, Smartphone } from 'lucide-react';
-import { auth } from '../supabase';
+import { supabase } from '../lib/supabase';
 
 interface AppBuilderModalProps {
   isOpen: boolean;
@@ -11,9 +11,9 @@ interface AppBuilderModalProps {
 }
 
 /**
- * The original My App Builder UI is hosted as a same-origin page inside MI Assistant.
- * The Supabase access token is passed in the URL fragment (never sent to the server),
- * then consumed by the embedded Builder page into sessionStorage for authenticated API calls.
+ * The Builder is served same-origin inside MI Assistant.
+ * Pass the active Supabase access token in the URL fragment (not to the web
+ * server); the Builder consumes it for its authenticated API requests.
  */
 export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClose }) => {
   const [frameSrc, setFrameSrc] = useState('');
@@ -26,22 +26,25 @@ export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClos
       setError('');
       return;
     }
+
     const prepare = async () => {
       try {
-        const user = auth?.currentUser;
-        if (!user) {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const session = data.session;
+        if (!session?.access_token || !session.user?.id) {
           setError('My App Builder kholne ke liye pehle MI Assistant mein Google sign in karein.');
           return;
         }
-        const token = await user.getIdToken();
         if (!cancelled) {
-          setFrameSrc('/builder/index.html#mi_token=' + encodeURIComponent(token));
+          setFrameSrc('/builder/index.html#mi_token=' + encodeURIComponent(session.access_token));
           setError('');
         }
       } catch {
-        if (!cancelled) setError('Google session verify nahi ho saka. Dobara sign in karein.');
+        if (!cancelled) setError('Supabase login session verify nahi ho saka. Dobara sign in karein.');
       }
     };
+
     prepare();
     return () => { cancelled = true; };
   }, [isOpen]);
