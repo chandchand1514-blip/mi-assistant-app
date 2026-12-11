@@ -164,9 +164,7 @@ export async function loginWithGoogleRedirect() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: typeof window !== 'undefined' && (window as any).Capacitor?.isNativePlatform?.()
-        ? getAuthRedirectUrl()
-        : typeof window !== 'undefined' ? window.location.href : undefined,
+      redirectTo: getAuthRedirectUrl(),
       queryParams: { prompt: 'select_account' },
     },
   });
