@@ -1,6 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || '').trim();
+// Supabase client expects the project root URL. If an environment variable was
+// accidentally saved with the REST API suffix, remove it before createClient()
+// so Auth requests go to /auth/v1 rather than /rest/v1/auth/v1.
+const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || '')
+  .trim()
+  .replace(/\\/+$/, '')
+  .replace(/\\/rest\\/v1$/i, '');
 const supabaseAnonKey = String(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
