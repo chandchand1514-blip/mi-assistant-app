@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, X, Smartphone } from 'lucide-react';
-import { auth } from '../supabase';
+import { supabase } from '../supabase';
 
 interface AppBuilderModalProps {
   isOpen: boolean;
@@ -18,6 +18,14 @@ interface AppBuilderModalProps {
 export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClose }) => {
   const [frameSrc, setFrameSrc] = useState('');
   const [error, setError] = useState('');
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const sendSessionToBuilder = (accessToken: string) => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'MI_ASSISTANT_SESSION', accessToken },
+      window.location.origin
+    );
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -26,24 +34,38 @@ export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClos
       setError('');
       return;
     }
+
+    // Keep the embedded Builder in sync whenever Supabase refreshes or changes
+    // the signed-in session. The URL fragment is only the initial hand-off.
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token) sendSessionToBuilder(session.access_token);
+    });
+
     const prepare = async () => {
       try {
-        const user = auth?.currentUser;
-        if (!user) {
+        // getSession() returns the current session and refreshes an expired
+        // access token before it is handed to the embedded Builder.
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const session = data.session;
+        if (!session?.access_token || !session.user?.id) {
           setError('My App Builder kholne ke liye pehle MI Assistant mein Google sign in karein.');
           return;
         }
-        const token = await user.getIdToken();
         if (!cancelled) {
-          setFrameSrc('/builder/index.html#mi_token=' + encodeURIComponent(token));
+          setFrameSrc('/builder/index.html#mi_token=' + encodeURIComponent(session.access_token));
           setError('');
         }
       } catch {
-        if (!cancelled) setError('Google session verify nahi ho saka. Dobara sign in karein.');
+        if (!cancelled) setError('Supabase login session verify nahi ho saka. Dobara sign in karein.');
       }
     };
-    prepare();
-    return () => { cancelled = true; };
+    void prepare();
+
+    return () => {
+      cancelled = true;
+      authListener.subscription.unsubscribe();
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -70,8 +92,19 @@ export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClos
         </div>
       ) : (
         <iframe
+          ref={iframeRef}
           title="My App Builder"
           src={frameSrc}
+          onLoad={async () => {
+            try {
+              const { data, error: sessionError } = await supabase.auth.getSession();
+              if (!sessionError && data.session?.access_token) {
+                sendSessionToBuilder(data.session.access_token);
+              }
+            } catch {
+              // The initial URL-fragment token remains available as a fallback.
+            }
+          }}
           className="min-h-0 w-full flex-1 border-0 bg-[#070b12]"
           allow="clipboard-read; clipboard-write"
           referrerPolicy="same-origin"
