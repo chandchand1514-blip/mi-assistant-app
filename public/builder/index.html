@@ -134,7 +134,7 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
     <button type="button" class="btn secondary" id="restoreSplashBackground">Restore Original</button>
   </div>
   <div class="color-setting-card splash-bg-color"><label>Background Colour</label><div class="color-editor" data-color-editor="splashColor"><button type="button" class="color-chip" aria-label="Splash background colour choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Background shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="Background colour HEX" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="splashColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div></div>
-</div><div class="hint">Yahi size aur position final APK ke native splash screen par apply hogi.</div></div></div>
+</div><div class="hint">Plain ya ek-jaise rang ke background par best result. Alag-alag rang wale background poori tarah remove nahi ho sakte.</div><div class="hint">Yahi size aur position final APK ke native splash screen par apply hogi.</div></div></div>
 
 <div class="field color-setting-card"><label>App theme color</label><div class="color-editor" data-color-editor="themeColor"><button type="button" class="color-chip" aria-label="App theme color choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Theme shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="App theme HEX color" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="themeColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div><div class="hint">App ke primary rang ke saath top status bar bhi isi rang ko follow karegi.</div><div class="field-inline-system"><label for="statusBarMode">Top status bar</label><select id="statusBarMode"><option value="match" selected>Match app theme</option><option value="custom">Custom colour</option></select><input id="statusBarColor" type="color" value="#071a33" aria-label="Top status bar custom colour"></div></div>
 <div class="field"><label>Splash screen duration</label><select id="splashDuration"><option value="1500">1.5 seconds</option><option value="2500" selected>2.5 seconds</option><option value="3000">3 seconds</option><option value="4000">4 seconds</option></select></div>
@@ -267,7 +267,7 @@ $('removeSplashBackground').addEventListener('click',async()=>{
    while(head<tail){const index=queue[head++],p=index*4,dr=px[p]-sr,dg=px[p+1]-sg,db=px[p+2]-sb;
     if(dr*dr+dg*dg+db*db>thresholdSq)continue;
     px[p+3]=0;const x=index%w,y=(index/w)|0;
-    const add=n=>{if(n>=0&&n<total&&!visited[n]){visited[n]=1;queue[tail++]=n;}};
+    const add=n=>{if(n>=0&&n<total&&!visited[n]){const q=n*4,rr=px[q]-sr,gg=px[q+1]-sg,bb=px[q+2]-sb;if(rr*rr+gg*gg+bb*bb<=thresholdSq){visited[n]=1;queue[tail++]=n;}}};
     if(x>0)add(index-1);if(x<w-1)add(index+1);if(y>0)add(index-w);if(y<h-1)add(index+w);
    }
   }
