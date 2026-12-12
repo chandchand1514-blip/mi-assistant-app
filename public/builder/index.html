@@ -69,6 +69,23 @@ body{position:static!important;height:auto!important;min-height:100vh!important;
 body>.wrap{min-height:100vh}
 @media(max-width:900px){html,body{max-height:none!important}body{display:block!important;-webkit-overflow-scrolling:touch}}
 
+
+/* Saved Apps: compact individual tiles */
+#savedAppsPage{padding:12px}
+#savedAppsPage>.section-note{font-size:12px;line-height:1.4;margin:4px 0 10px}
+#savedAppsList.top-apps-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#savedAppsList .app{box-sizing:border-box;min-width:0;min-height:0;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between;flex-wrap:nowrap!important;gap:8px!important;padding:9px!important;border:1px solid #24415b;border-radius:11px;background:#0a1a2b;box-shadow:0 3px 10px #0002}
+#savedAppsList .app-main{width:100%;min-width:0;flex:1 1 auto;display:flex;align-items:center;gap:7px}
+#savedAppsList .app .app-logo-wrap{width:32px;height:32px;flex:0 0 32px;border-radius:9px}
+#savedAppsList .app .app-logo-fallback{font-size:17px}
+#savedAppsList .app-title{display:grid;gap:3px;min-width:0}
+#savedAppsList .app-title b{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#savedAppsList .app-title small{font-size:9px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+#savedAppsList .app-actions{width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap;padding:0!important}
+#savedAppsList .app-actions a,#savedAppsList .app-actions button{font-size:10px;line-height:1.2;padding:5px 6px;border-radius:6px;white-space:nowrap}
+#savedAppsList .app-actions .hint{font-size:10px}
+@media(max-width:340px){#savedAppsPage{padding:9px}#savedAppsList.top-apps-list{gap:6px}#savedAppsList .app{padding:7px!important}#savedAppsList .app-actions{gap:4px}#savedAppsList .app-actions a,#savedAppsList .app-actions button{font-size:9px;padding:5px 4px}}
+
 /* App identity header, APK library cards, and reliable Render mobile scrolling */
 .wizard-app-identity{display:flex;align-items:center;gap:11px;min-width:0;margin-bottom:12px}
 .wizard-app-logo-wrap,.app-logo-wrap{width:48px;height:48px;flex:0 0 48px;border-radius:13px;overflow:hidden;background:#173653;border:1px solid #31516f;display:grid;place-items:center}
