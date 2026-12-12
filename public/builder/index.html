@@ -338,10 +338,20 @@ function builderHeaders(extra={}) {
  const token=sessionStorage.getItem('miAssistantSupabaseToken')||'';
  return {...(token?{Authorization:'Bearer '+token}:{}),...extra};
 }
+window.addEventListener('message',event=>{
+ if(event.origin!==window.location.origin)return;
+ const message=event.data;
+ if(!message||message.type!=='MI_ASSISTANT_SESSION'||typeof message.accessToken!=='string'||!message.accessToken||message.accessToken.length>12000)return;
+ const previous=sessionStorage.getItem('miAssistantSupabaseToken')||'';
+ sessionStorage.setItem('miAssistantSupabaseToken',message.accessToken);
+ if(previous!==message.accessToken)void fetchApps();
+});
 async function fetchApps(){
   try{
-    const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error();
-    const releases=await r.json();
+    const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const payload=await r.json().catch(()=>null);
+    if(!r.ok)throw Error(payload?.error|| (r.status===401?'Login session expire ho gaya. MI Assistant mein dobara sign in karein.':'Saved Apps server se load nahi ho sake.'));
+    const releases=payload;
     $('savedAppsList').innerHTML=releases.length?releases.map(x=>{
       const cfg=getReleaseConfig(x.body);
       const title=esc(cfg?.appName||String(x.name||'My App').split(' | ')[0]);
@@ -356,7 +366,7 @@ async function fetchApps(){
     $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>b.addEventListener('click',()=>editApp(b.dataset.editId)));
     $('savedAppsList').querySelectorAll('[data-delete-id]').forEach(b=>b.addEventListener('click',()=>openDeleteModal(b.dataset.deleteId,b)));
     return releases.length;
-  }catch(e){$('savedAppsList').textContent='App list abhi load nahi ho saki.';return 0}
+  }catch(e){$('savedAppsList').textContent='Saved Apps load nahi hue: '+(e?.message||'Network error');return 0}
 }
 const checks=['permCamera','permMicrophone','permLocation','permNotifications','permPhotos','permFiles','permBluetooth','plugCamera','plugGeolocation','plugFilesystem','plugShare','plugDevice','plugNetwork','plugPreferences','plugBrowser','plugLocalNotifications','plugStatusBar','plugSplash','plugHaptics','fullScreen'];
 async function pollBuild(buildId){
