@@ -13,6 +13,22 @@ import { getOrCreateUser, getUserApps, saveUserApp } from './src/db/users.ts';
 
 async function startServer() {
   const app = express();
+
+  // Allow only the known Capacitor WebView origins to call the hosted API.
+  // The APK uses the live Vercel API origin; ordinary browser traffic is unchanged.
+  const nativeWebViewOrigins = new Set(['https://localhost', 'capacitor://localhost', 'ionic://localhost']);
+  app.use((req, res, next) => {
+    const origin = String(req.headers.origin || '');
+    if (nativeWebViewOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Requested-With');
+      if (req.method === 'OPTIONS') return res.status(204).end();
+    }
+    next();
+  });
   
   // Dynamic port detection: In AI Studio dev container nginx routes to 3000.
   // In deployed Cloud Run, Cloud Run sets PORT (usually 8080) and expects container to listen on it.
