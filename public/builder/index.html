@@ -397,16 +397,16 @@ function startNativeApkDownload(url,filename,host){
      }catch(error){if(box)box.textContent='Download status nahi mil saka: '+error.message;}
    };
    window.setTimeout(check,700);
- }catch(error){if(box)box.textContent='In-app download start nahi hua: '+(error?.message||error);}
+ }catch(error){
+   if(box)box.textContent='In-app download start nahi hua; browser download khol rahe hain…';
+   window.location.assign(String(url));
+ }
 }
 document.addEventListener('click',event=>{
  const link=event.target.closest('a[data-native-apk-url]');
  if(link){
-   const bridge=nativeApkBridge();
-   if(bridge&&typeof bridge.enqueueApkDownload==='function'&&typeof bridge.getApkDownloadStatus==='function'){
-     event.preventDefault();
-     startNativeApkDownload(link.dataset.nativeApkUrl,link.dataset.filename||'MI_Assistant.apk',link.parentElement);
-   }
+   event.preventDefault();
+   startNativeApkDownload(link.dataset.nativeApkUrl,link.dataset.filename||'MI_Assistant.apk',link.parentElement);
    return;
  }
  const install=event.target.closest('button[data-install-download]');
