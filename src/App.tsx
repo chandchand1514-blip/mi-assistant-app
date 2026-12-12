@@ -108,6 +108,44 @@ const saveSessionsSafely = (key: string, data: ChatSession[]) => {
   }
 };
 
+const legacyHistoryImportsInFlight = new Set<string>();
+
+// Import one old browser cache only after explicit user confirmation.
+// The original cache is preserved; copied rows receive new account-scoped IDs.
+async function offerLegacyHistoryImport(user: AppUser) {
+  try {
+    const targetKey = `gemini_chat_sessions_${user.uid}`;
+    const candidates = Object.keys(localStorage).filter((key) => key.startsWith('gemini_chat_sessions_') && key !== targetKey);
+    if (candidates.length !== 1) return; // Never guess when multiple old account caches exist.
+    const sourceKey = candidates[0];
+    const marker = `mi_legacy_history_import_${user.uid}_${encodeURIComponent(sourceKey)}`;
+    if (localStorage.getItem(marker) || legacyHistoryImportsInFlight.has(marker)) return;
+    let parsed: any;
+    try { parsed = JSON.parse(localStorage.getItem(sourceKey) || 'null'); } catch { return; }
+    if (!Array.isArray(parsed)) return;
+    const sessions = parsed.filter((s: any) => s && typeof s.id === 'string' && Array.isArray(s.messages) && s.id !== 'unauthenticated-session');
+    if (!sessions.length) return;
+    const accepted = window.confirm(`Is browser mein purani Chat History mili (${sessions.length} chats). Kya ise isi signed-in account ke cloud mein copy karna hai? Purani Chrome History delete nahi hogi. Sirf tab OK karein jab yeh isi Google email ki History ho.`);
+    if (!accepted) { localStorage.setItem(marker, 'declined'); return; }
+    legacyHistoryImportsInFlight.add(marker);
+    try {
+      for (const session of sessions) {
+        const importedId = `legacy_${user.uid}_${session.id}`;
+        await safeUpsert(doc(db, 'sessions', importedId), sanitizeForDatabase({
+          id: importedId,
+          title: typeof session.title === 'string' ? session.title : 'Imported Conversation',
+          messages: session.messages,
+          isPinned: Boolean(session.isPinned),
+          userId: user.uid,
+          updatedAt: new Date().toISOString(),
+        }));
+      }
+      localStorage.setItem(marker, 'imported');
+    } finally { legacyHistoryImportsInFlight.delete(marker); }
+  } catch (error) {
+    console.warn('Legacy chat import failed; original browser cache remains untouched:', error);
+  }
+}
 const AVAILABLE_MODELS = [
   {
     id: 'gemini-3.8-flash',
@@ -621,16 +659,17 @@ export default function App() {
     };
   }, [isGoogleAuthModalOpen, authModeTab]);
 
-  // Sync sessions from Supabase per user when authenticated
+  // Sync sessions from Supabase after offering a guarded legacy browser-cache import.
   useEffect(() => {
     if (!authUser) return;
-    const q = query(
-      collection(db, 'sessions'),
-      where('userId', '==', authUser.uid)
-    );
-    const unsub = onSnapshot(
-      q,
-      (snapshot) => {
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+
+    const startSync = async () => {
+      await offerLegacyHistoryImport(authUser);
+      if (cancelled) return;
+      const q = query(collection(db, 'sessions'), where('userId', '==', authUser.uid));
+      unsubscribe = onSnapshot(q, (snapshot) => {
         const remoteSessions: ChatSession[] = [];
         snapshot.forEach((docSnap) => {
           if (deletedSessionIdsRef.current.has(docSnap.id)) return;
@@ -645,7 +684,6 @@ export default function App() {
 
         if (remoteSessions.length > 0) {
           setSessions((prevSessions) => {
-            // Preserve user's local order of sessions, update data from Supabase
             const updatedExisting = prevSessions
               .filter((ps) => remoteSessions.some((fs) => fs.id === ps.id))
               .map((ps) => {
@@ -656,34 +694,26 @@ export default function App() {
                 }
                 return { ...fs, isPinned: fs.isPinned ?? ps.isPinned, lastActiveAt: ps.lastActiveAt || Date.now() };
               });
-
-            // Prepend any new remote sessions that are not yet in prevSessions
             const newFromRemote = remoteSessions.filter((fs) => !prevSessions.some((ps) => ps.id === fs.id));
             const merged = [...newFromRemote, ...updatedExisting];
             const finalList = merged.length > 0 ? merged : remoteSessions;
             saveSessionsSafely(`gemini_chat_sessions_${authUser.uid}`, finalList);
             return finalList;
           });
-
           setActiveSessionId((prev) => {
-            if (prev && prev !== 'unauthenticated-session' && remoteSessions.some((s) => s.id === prev)) {
-              return prev;
-            }
+            if (prev && prev !== 'unauthenticated-session' && remoteSessions.some((s) => s.id === prev)) return prev;
             return remoteSessions[0].id;
           });
         } else {
-          // Brand new user without any sessions in database -> initialize personalized session
           const initialUserSessionId = `s_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
           const initialUserSession: ChatSession = {
             id: initialUserSessionId,
             title: 'New Conversation',
-            messages: [
-              {
-                id: `${initialUserSessionId}-welcome`,
-                role: 'ai',
-                content: `Namaste **${authUser.displayName || authUser.email?.split('@')[0] || 'User'}**! M.i Assistant active ho gaya hai.\n\nAapki saari chatting aur banaye gaye apps aapki email (${authUser.email}) se jude database mein cloud par secure save rahenge. Main aapke liye kya banaun ya kis cheez mein madad karun?`,
-              },
-            ],
+            messages: [{
+              id: `${initialUserSessionId}-welcome`,
+              role: 'ai',
+              content: `Namaste **${authUser.displayName || authUser.email?.split('@')[0] || 'User'}**! M.i Assistant active ho gaya hai.\\n\\nAapki saari chatting aur banaye gaye apps aapki email (${authUser.email}) se jude database mein cloud par secure save rahenge. Main aapke liye kya banaun ya kis cheez mein madad karun?`,
+            }],
           };
           setSessions([initialUserSession]);
           setActiveSessionId(initialUserSessionId);
@@ -696,12 +726,14 @@ export default function App() {
             updatedAt: new Date().toISOString(),
           }));
         }
-      },
-      (error) => {
-        handleDatabaseError(error, OperationType.GET, 'sessions');
-      }
-    );
-    return () => unsub();
+      }, (error) => handleDatabaseError(error, OperationType.GET, 'sessions'));
+    };
+
+    void startSync();
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, [authUser]);
 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
