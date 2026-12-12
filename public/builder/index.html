@@ -495,10 +495,7 @@ function resetBuilderAfterDownload(){
   currentWizardStep=1;showWizardStep(1);
   $('buildStatus').textContent='Download complete. Naya APK banane ke liye details bharein.';
 }
-$('buildStatus').addEventListener('click',e=>{
-  const link=e.target.closest('a.download-link');
-  if(link&&/Download APK|Download AAB/.test(link.textContent||''))resetBuilderAfterDownload();
-});
+// Keep the build form and progress visible while the APK is saved natively on the phone.
 $('submitBtn').addEventListener('click',buildApp);
 $('buildForm').addEventListener('submit',e=>{e.preventDefault();if(currentWizardStep===6)buildApp();});
 const wizardStepNames={1:'App ki pehchan aur website',2:'App icon, splash screen aur rang',3:'Login Callback / Deep Link Settings',4:'Android permissions',5:'Android plugins aur app behaviour',6:'Build & Download'};
