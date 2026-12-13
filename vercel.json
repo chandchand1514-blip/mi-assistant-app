@@ -1,6 +1,34 @@
 {
   "rewrites": [
     {
+      "source": "/api/builder/upload-image",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/upload-image"
+    },
+    {
+      "source": "/api/builder/releases",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/releases"
+    },
+    {
+      "source": "/api/builder/build-status/:buildId",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/build-status/:buildId"
+    },
+    {
+      "source": "/api/builder/apps/:path*",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/apps/:path*"
+    },
+    {
+      "source": "/api/builder/apps",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/apps"
+    },
+    {
+      "source": "/api/builder/build",
+      "destination": "https://my-app-builder-82nd.onrender.com/api/build"
+    },
+    {
+      "source": "/api/builder/delete-app/:id",
+      "destination": "https://my-app-builder-82nd.onrender.com/delete-app/:id"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://mi-assistant-app.onrender.com/api/$1"
     },

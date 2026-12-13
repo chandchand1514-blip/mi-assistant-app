@@ -337,11 +337,11 @@ const builderDeviceId=(()=>{let id=localStorage.getItem('myAppBuilderDeviceId');
  try {
   const hash=new URLSearchParams(location.hash.replace(/^#/,''));
   const token=hash.get('mi_token');
-  if(token){sessionStorage.setItem('miAssistantFirebaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
+  if(token){sessionStorage.removeItem('miAssistantFirebaseToken');sessionStorage.setItem('miAssistantSupabaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
  } catch(e) {}
 })();
 function builderHeaders(extra={}) {
- const token=sessionStorage.getItem('miAssistantFirebaseToken')||'';
+ const token=sessionStorage.getItem('miAssistantSupabaseToken')||'';
  return {'X-Builder-Id':builderDeviceId,...(token?{Authorization:'Bearer '+token}:{}),...extra};
 }
 async function fetchApps(){
@@ -472,4 +472,34 @@ $('appIconFile').addEventListener('change',updateWizardIdentity);
 try{localStorage.removeItem(wizardDraftKey);}catch(e){}currentWizardStep=1;showWizardStep(1);
 const savedBuildId=localStorage.getItem('myAppBuilderLastBuildId');if(savedBuildId)pollBuild(savedBuildId);
 
-</script><script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script></body></html>
+</script><script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script><script>
+(function(){
+  if (window.__miNativeApkDownloadHook) return;
+  window.__miNativeApkDownloadHook = true;
+  document.addEventListener('click', function(event) {
+    const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = link.href || '';
+    const label = (link.textContent || '').trim();
+    let path = '';
+    try { path = new URL(href, location.href).pathname; } catch (_) {}
+    const isApk = /\.apk$/i.test(path) || /download\s+apk/i.test(label);
+    if (!isApk || !window.StaffProPdfBridge || typeof window.StaffProPdfBridge.enqueueDownload !== 'function') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    let filename = 'MI_Assistant.apk';
+    try { filename = decodeURIComponent(path.split('/').pop() || filename); } catch (_) {}
+    if (!/\.apk$/i.test(filename)) filename += '.apk';
+    try {
+      const downloadId = window.StaffProPdfBridge.enqueueDownload(href, filename, 'application/vnd.android.package-archive');
+      const status = document.getElementById('buildStatus');
+      if (status) status.textContent = 'APK download shuru ho gaya. Android notification aur Downloads/MI Assistant folder check karein. Download ID: ' + downloadId;
+      else alert('APK download shuru ho gaya. Downloads/MI Assistant folder check karein.');
+    } catch (error) {
+      alert('APK download shuru nahi hua: ' + (error && error.message ? error.message : String(error)));
+    }
+  }, true);
+})();
+</script>
+
+</body></html>
