@@ -5775,6 +5775,24 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 <Menu className="w-4 h-4" />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                if (!firebaseUser) {
+                  setAuthModeTab('google');
+                  setIsGoogleAuthModalOpen(true);
+                  return;
+                }
+                setAppBuilderInitialTab('builder');
+                setShowAppBuilderPage(true);
+                if (isMobile) setSidebarOpen(false);
+              }}
+              className="h-8 sm:h-9 px-2 sm:px-3 rounded-xl bg-gradient-to-r from-[#102b49] to-[#0b1b30] hover:from-[#173b60] hover:to-[#102b49] border border-[#31516f] hover:border-emerald-400/60 text-white flex items-center justify-center gap-1.5 text-[10px] sm:text-xs font-bold shadow-lg transition-all cursor-pointer active:scale-[0.98] pointer-events-auto shrink-0"
+              title="Open My App Builder"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-emerald-300" />
+              <span>My App Builder</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto">
