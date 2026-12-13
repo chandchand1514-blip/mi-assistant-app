@@ -205,6 +205,8 @@ export default function App() {
   const activeSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
 
   const [authUser, setAuthUser] = useState<AppUser | null>(null);
+  // Compatibility alias for the legacy header guard while the PR merge base is reconciled.
+  const firebaseUser = authUser;
   const [isGoogleAuthModalOpen, setIsGoogleAuthModalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
   const [customUserName, setCustomUserName] = useState<string>(() => {
