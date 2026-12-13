@@ -10518,7 +10518,19 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                           setAuthLoading(true);
                           setAuthError(null);
                           try {
-                            const res = await loginWithGoogleRedirect();
+                            // Start the popup directly from this user click so Chrome does not block it.
+                            // Only fall back to a same-tab redirect when Chrome explicitly blocks the popup.
+                            let res;
+                            try {
+                              res = await loginWithGoogle();
+                            } catch (popupErr: any) {
+                              const code = popupErr?.code || '';
+                              if (code === 'auth/popup-blocked') {
+                                await loginWithGoogleRedirect();
+                                return;
+                              }
+                              throw popupErr;
+                            }
                             if (res?.user) {
                               setFirebaseUser(res.user);
                               const name = res.user.displayName || res.user.email?.split('@')[0] || 'Google User';
@@ -10529,7 +10541,8 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                             }
                           } catch (err: any) {
                             console.error("Google login error:", err);
-                            setAuthError("Google account chooser nahi khul saka. Browser mein pop-ups/redirects allow karke dobara try karein.");
+                            const code = err?.code ? ` [${err.code}]` : ''; 
+                            setAuthError((err?.message || 'Google sign-in failed. Please try again.') + code);
                           } finally {
                             setAuthLoading(false);
                           }
