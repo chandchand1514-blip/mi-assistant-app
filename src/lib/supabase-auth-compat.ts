@@ -1,4 +1,5 @@
 import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { supabase, getSupabaseUserDisplayName } from './supabase';
 
 export interface AppUser {
@@ -27,10 +28,20 @@ type SupabaseUserLike = {
 let currentUser: AppUser | null = null;
 let cachedGoogleAccessToken: string | null = null;
 
+function isNativeAndroidRuntime() {
+  if (typeof window === 'undefined') return false;
+  const capacitor = (window as any).Capacitor;
+  const ua = navigator.userAgent || '';
+  return Boolean(
+    capacitor?.isNativePlatform?.() ||
+    capacitor?.getPlatform?.() === 'android' ||
+    (/Android/i.test(ua) && /\\bwv\\b/i.test(ua))
+  );
+}
+
 function getAuthRedirectUrl() {
   if (typeof window === 'undefined') return undefined;
-  const capacitor = (window as any).Capacitor;
-  if (capacitor?.isNativePlatform?.()) return 'miassistant://auth/callback';
+  if (isNativeAndroidRuntime()) return 'miassistant://auth/callback';
   return String(import.meta.env.VITE_SUPABASE_AUTH_REDIRECT_URL || window.location.origin);
 }
 
@@ -50,6 +61,7 @@ async function handleNativeOAuthCallback(url: string) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) throw error;
     currentUser = mapUser((await supabase.auth.getUser()).data.user as SupabaseUserLike);
+    try { await Browser.close(); } catch {}
     window.history.replaceState({}, document.title, '/');
   } catch (error) {
     console.warn('MI Assistant Android Google callback failed:', error);
@@ -59,7 +71,7 @@ async function handleNativeOAuthCallback(url: string) {
 }
 function installNativeOAuthCallback() {
   if (nativeCallbackListenerStarted || typeof window === 'undefined') return;
-  if (!(window as any).Capacitor?.isNativePlatform?.()) return;
+  if (!isNativeAndroidRuntime()) return;
   nativeCallbackListenerStarted = true;
   App.addListener('appUrlOpen', ({ url }) => handleNativeOAuthCallback(url)).catch((error) => {
     nativeCallbackListenerStarted = false;
@@ -161,15 +173,25 @@ export async function loginWithGoogle() {
 }
 
 export async function loginWithGoogleRedirect() {
+  const nativeAndroid = isNativeAndroidRuntime();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: getAuthRedirectUrl(),
+      ...(nativeAndroid ? { skipBrowserRedirect: true } : {}),
       queryParams: { prompt: 'select_account' },
     },
   });
   if (error) throw error;
-  if (data.url && typeof window !== 'undefined') window.location.assign(data.url);
+  if (data.url && typeof window !== 'undefined') {
+    if (nativeAndroid) {
+      // Open OAuth in an Android Custom Tab. Supabase returns to the
+      // miassistant:// deep link, which the App plugin exchanges for a session.
+      await Browser.open({ url: data.url });
+    } else {
+      window.location.assign(data.url);
+    }
+  }
   return { user: null, redirecting: true };
 }
 
