@@ -21,6 +21,8 @@ function toDatabase(table: string, value: Record<string, any>) {
   if (table === 'chat_sessions') {
     if ('userId' in row) { row.user_id = row.userId; delete row.userId; }
     if ('isPinned' in row) { row.is_pinned = row.isPinned; delete row.isPinned; }
+    if ('updatedAt' in row) { row.updated_at = row.updatedAt; delete row.updatedAt; }
+    if ('createdAt' in row) { row.created_at = row.createdAt; delete row.createdAt; }
     if ('messages' in row) { row.messages = row.messages ?? []; }
   } else if (table === 'user_profiles') {
     if ('uid' in row) { row.id = row.uid; delete row.uid; }
@@ -42,6 +44,8 @@ function fromDatabase(table: string, value: Record<string, any>) {
   if (table === 'chat_sessions') {
     row.userId = row.user_id; delete row.user_id;
     row.isPinned = row.is_pinned; delete row.is_pinned;
+    row.updatedAt = row.updated_at; delete row.updated_at;
+    row.createdAt = row.created_at; delete row.created_at;
   } else if (table === 'user_profiles') {
     row.uid = row.id; delete row.id;
     row.displayName = row.display_name; delete row.display_name;
@@ -81,7 +85,7 @@ function applyFilters(builder: any, ref: Ref) {
 
 export async function getDoc(ref: Ref) {
   let builder = supabase.from(ref.table).select('*');
-  if (ref.id) builder = builder.eq(ref.table === 'user_profiles' ? 'id' : 'id', ref.id);
+  if (ref.id) builder = builder.eq('id', ref.id);
   const { data, error } = await builder.maybeSingle();
   if (error) throw error;
   const value = data ? fromDatabase(ref.table, data as Record<string, any>) : null;
@@ -95,13 +99,13 @@ export async function setDoc(ref: Ref, value: Record<string, any>, options?: { m
     const { data } = await supabase.auth.getUser();
     if (data.user) row.id = data.user.id;
   }
-  const { error } = await supabase.from(ref.table).upsert(row, { onConflict: ref.table === 'user_profiles' ? 'id' : 'id' });
+  const { error } = await supabase.from(ref.table).upsert(row, { onConflict: 'id' });
   if (error) throw error;
 }
 
 export async function deleteDoc(ref: Ref) {
   if (!ref.id) throw new Error('Document ID missing');
-  const { error } = await supabase.from(ref.table).delete().eq(ref.table === 'user_profiles' ? 'id' : 'id', ref.id);
+  const { error } = await supabase.from(ref.table).delete().eq('id', ref.id);
   if (error) throw error;
 }
 
