@@ -373,44 +373,25 @@ export default function App() {
           } catch {}
         }
 
-        const token = searchParams.get('token') || searchParams.get('credential') || searchParams.get('id_token') || searchParams.get('auth_token') || searchParams.get('session_token') || hashParams?.get('token') || hashParams?.get('credential') || hashParams?.get('id_token');
-        const userEmail = searchParams.get('email') || hashParams?.get('email') || '';
-        const userName = searchParams.get('name') || searchParams.get('user') || hashParams?.get('name') || '';
-        const userPhoto = searchParams.get('photo') || hashParams?.get('photo') || '';
+        const token = searchParams.get('token') || searchParams.get('credential') || hashParams?.get('token') || hashParams?.get('credential') || hashParams?.get('id_token');
         const authSuccess = searchParams.get('auth_success') || hashParams?.get('auth_success');
 
         if (token) {
-          // If it's a Google ID Token (JWT), sign in with Supabase/local credentials
+          // Never create a local/fabricated account from URL parameters.
+          // A Google ID token must be accepted by Supabase Auth before the UI treats the user as signed in.
           if (token.startsWith('ey') && token.includes('.')) {
-            signInWithGoogleCredential(token).catch((err) => {
-              console.warn("Background Supabase token sync note:", err);
-            });
+            signInWithGoogleCredential(token)
+              .then((result) => {
+                if (result?.user) triggerQeToast(`✓ Welcome, ${result.user.displayName || 'Google User'}!`);
+              })
+              .catch((err) => console.warn('Supabase Google token sign-in failed:', err));
+          } else {
+            console.warn('Ignored an unverified auth token in the URL.');
           }
-
-          const authUser = {
-            uid: 'uid_' + (token.length > 12 ? token.substring(0, 12) : token),
-            displayName: userName || (userEmail ? userEmail.split('@')[0] : 'Google User'),
-            email: userEmail || 'user@app.com',
-            photoURL: userPhoto || '',
-            token: token,
-          };
-          localStorage.setItem('auth_token', token);
-          localStorage.setItem('google_id_token', token);
-          localStorage.setItem('local_custom_auth_user', JSON.stringify(authUser));
-          if (authUser.displayName) localStorage.setItem('user_profile_name', authUser.displayName);
-          if (authUser.email) localStorage.setItem('user_profile_email', authUser.email);
-          if (authUser.photoURL) localStorage.setItem('user_profile_photo', authUser.photoURL);
-
-          window.dispatchEvent(new CustomEvent('local_auth_changed', { detail: authUser }));
-          triggerQeToast(`✓ Welcome, ${authUser.displayName}!`);
-
-          // Clean URL parameters without reloading
-          const cleanUrl = window.location.pathname;
-          window.history.replaceState({}, document.title, cleanUrl);
+          window.history.replaceState({}, document.title, window.location.pathname);
         } else if (authSuccess) {
-          triggerQeToast(`✓ Welcome! Logged in successfully.`);
-          const cleanUrl = window.location.pathname;
-          window.history.replaceState({}, document.title, cleanUrl);
+          triggerQeToast('✓ Login callback received. Verifying Supabase session…');
+          window.history.replaceState({}, document.title, window.location.pathname);
         }
       } catch (e) {
         console.warn('URL token parse warning:', e);
@@ -428,19 +409,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const handleLocalUser = (customUser: any) => {
-      if (customUser) {
-        setAuthUser(customUser);
-        if (customUser.displayName) {
-          setCustomUserName(customUser.displayName);
-        }
-      }
-    };
-
     const handleLocalAuthEvent = (e: any) => {
-      if (e.detail) {
-        handleLocalUser(e.detail);
-      } else {
+      // Local events may clear a session, but may never establish identity.
+      // Only the verified Supabase Auth state listener below can sign a user in.
+      if (!e.detail) {
         setAuthUser(null);
         setCustomUserName('');
         setCustomUserPhoto('');
@@ -5744,6 +5716,24 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => {
+                if (!authUser) {
+                  setAuthModeTab('google');
+                  setIsGoogleAuthModalOpen(true);
+                  return;
+                }
+                setAppBuilderInitialTab('builder');
+                setShowAppBuilderPage(true);
+                if (isMobile) setSidebarOpen(false);
+              }}
+              className="h-8 sm:h-9 px-2 sm:px-3 rounded-xl bg-gradient-to-r from-[#102b49] to-[#0b1b30] hover:from-[#173b60] hover:to-[#102b49] border border-[#31516f] hover:border-emerald-400/60 text-white flex items-center justify-center gap-1.5 text-[10px] sm:text-xs font-bold shadow-lg transition-all cursor-pointer active:scale-[0.98] pointer-events-auto shrink-0"
+              title="Open My App Builder"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-emerald-300" />
+              <span>My App Builder</span>
+            </button>
             {/* AI Model Switcher Button & Dropdown */}
             <div className="relative shrink-0">
               <button
