@@ -35,7 +35,7 @@ function isNativeAndroidRuntime() {
   return Boolean(
     capacitor?.isNativePlatform?.() ||
     capacitor?.getPlatform?.() === 'android' ||
-    (/Android/i.test(ua) && /\\bwv\\b/i.test(ua))
+    (/Android/i.test(ua) && /\bwv\b/i.test(ua))
   );
 }
 
