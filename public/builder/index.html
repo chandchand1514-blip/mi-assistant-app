@@ -325,7 +325,34 @@ $('openSavedAppsPage')?.addEventListener('click',showSavedAppsPage);
 $('appDetailsBack')?.addEventListener('click',showSavedAppsPage);
 $('toggleBuildReview')?.addEventListener('click',()=>{const box=$('buildReview'),btn=$('toggleBuildReview');box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));btn.textContent=box.hidden?'Show Details':'Hide Details';if(!box.hidden)updateBuildReview();});
 let activeDetailsId=null;
-async function openAppDetails(id){try{const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Saved app details load nahi hui');const releases=await r.json();const release=releases.find(x=>String(x.builderRecordId||x.id)===String(id));if(!release)throw Error('Saved app nahi mila');const cfg=getReleaseConfig(release.body)||{};activeDetailsId=String(id);const asset=(release.assets||[]).find(x=>x.name.toLowerCase().endsWith('.apk'));$('appDetailsTitle').textContent=cfg.appName||String(release.name||'Saved app').split(' | ')[0];const pretty={appName:'App name',packageName:'Package ID',appUrl:'Website URL',appCategory:'App category',versionName:'Version name',versionCode:'Version code',orientation:'Screen orientation',buildType:'Build type',callbackUrl:'Login callback URL',appLinkUrl:'HTTPS App Link',themeColor:'App theme color',splashColor:'Splash background',splashDuration:'Splash screen duration',statusBar:'Status bar style',statusBarMode:'Top bar background mode',statusBarColor:'Top bar custom colour',navigationBarMode:'Bottom bar background mode',navigationBarColor:'Bottom bar custom colour',sourceRepo:'GitHub source repository',sourceBranch:'Source branch'};const rows=Object.entries(pretty).map(([k,label])=>[label,cfg[k]??'—']);for(const k of checks)rows.push([k,cfg[k]?'Enabled':'Disabled']);rows.push(['GitHub access token',release.builderRecordId?'Encrypted form mein secure save hai; Edit karne par restore hoga.':'Purane build ke liye token saved nahi hai.']);const img=(label,url)=>url&&/^https:\/\//i.test(url)?'<div class="details-image"><span>'+label+'</span><img src="'+esc(url)+'" alt="'+label+'"></div>':'';$('appDetailsContent').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+img('App icon',cfg.appIconUrl)+img('Splash screen image',cfg.splashImageUrl)+'<p class="hint">Security: GitHub access token MongoDB mein encrypted form mein save hota hai aur sirf isi Google account ke Edit action par restore hota hai.</p>';$('appDetailsContent').hidden=true;$('appDetailsEditorAction').hidden=true;$('revealAppDetails').hidden=false;$('revealAppDetails').textContent='Show Details';$('revealAppDetails').setAttribute('aria-expanded','false');$('appDetailsActions').innerHTML=(asset?'<a class="download-link" href="'+esc(asset.browser_download_url)+'" target="_blank" rel="noopener">⬇ Download APK</a>':'<span class="hint">APK unavailable</span>')+'<button type="button" class="delete-btn" id="detailsDelete">Delete</button>';$('detailsDelete').addEventListener('click',()=>{const b=document.querySelector('[data-delete-id="'+CSS.escape(String(id))+'"]');if(b)openDeleteModal(id,b)});$('revealAppDetails').onclick=()=>{const visible=$('appDetailsContent').hidden;$('appDetailsContent').hidden=!visible;$('appDetailsEditorAction').hidden=!visible;$('revealAppDetails').setAttribute('aria-expanded',String(visible));$('revealAppDetails').textContent=visible?'Hide Details':'Show Details';};$('openFullEditor').onclick=()=>{showBuilderPage();editApp(activeDetailsId)};setMainPage('details');}catch(e){alert(e.message)}}
+async function openAppDetails(id){
+  try{
+    const appResponse=await fetch('/api/builder/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()});
+    const appData=await appResponse.json().catch(()=>({}));
+    if(!appResponse.ok||!appData.success)throw Error(appData.error||'Saved app details load nahi hui');
+    const app=appData.app||{};
+    let release=null;
+    try{
+      const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+      if(r.ok){const list=await r.json();release=(Array.isArray(list)?list:[]).find(x=>String(x.builderRecordId||x.id)===String(id))||null;}
+    }catch(e){}
+    const cfg=app.config||getReleaseConfig(release?.body)||{};
+    activeDetailsId=String(id);
+    const asset=(release?.assets||[]).find(x=>String(x.name||'').toLowerCase().endsWith('.apk'));
+    $('appDetailsTitle').textContent=cfg.appName||app.appName||String(release?.name||'Saved app').split(' | ')[0];
+    const pretty={appName:'App name',packageName:'Package ID',appUrl:'Website URL',appCategory:'App category',versionName:'Version name',versionCode:'Version code',orientation:'Screen orientation',buildType:'Build type',callbackUrl:'Login callback URL',appLinkUrl:'HTTPS App Link',themeColor:'App theme color',splashColor:'Splash background',splashDuration:'Splash screen duration',statusBar:'Status bar style',statusBarMode:'Top bar background mode',statusBarColor:'Top bar custom colour',navigationBarMode:'Bottom bar background mode',navigationBarColor:'Bottom bar custom colour',sourceRepo:'GitHub source repository',sourceBranch:'Source branch'};
+    const rows=Object.entries(pretty).map(([k,label])=>[label,cfg[k]??'—']);
+    for(const k of checks)rows.push([k,cfg[k]?'Enabled':'Disabled']);
+    rows.push(['GitHub access token',appData.sourceRepoToken?'Securely saved; Edit action par restore hoga.':'Is app ke liye token saved nahi hai.']);
+    const img=(label,url)=>url&&/^https:\/\//i.test(url)?'<div class="details-image"><span>'+label+'</span><img src="'+esc(url)+'" alt="'+label+'"></div>':'';
+    $('appDetailsContent').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+img('App icon',cfg.appIconUrl)+img('Splash screen image',cfg.splashImageUrl);
+    $('appDetailsContent').hidden=false;$('appDetailsEditorAction').hidden=false;$('revealAppDetails').hidden=true;$('revealAppDetails').textContent='Show Details';$('revealAppDetails').setAttribute('aria-expanded','true');
+    $('appDetailsActions').innerHTML=(asset?'<a class="download-link" href="'+esc(asset.browser_download_url)+'" target="_blank" rel="noopener">⬇ Download APK</a>':'<span class="hint">APK abhi available nahi hai.</span>')+'<button type="button" class="delete-btn" id="detailsDelete">Delete</button>';
+    $('detailsDelete').addEventListener('click',()=>{const button=document.querySelector('[data-delete-id="'+CSS.escape(String(id))+'"]');if(button)openDeleteModal(id,button);});
+    $('revealAppDetails').onclick=()=>{const visible=$('appDetailsContent').hidden;$('appDetailsContent').hidden=!visible;$('appDetailsEditorAction').hidden=!visible;$('revealAppDetails').setAttribute('aria-expanded',String(visible));$('revealAppDetails').textContent=visible?'Hide Details':'Show Details';};
+    $('openFullEditor').textContent='Edit App';$('openFullEditor').onclick=()=>editApp(activeDetailsId);setMainPage('details');
+  }catch(e){alert(e.message)}
+}
 function getReleaseConfig(body){
   const match=String(body||'').match(/<!-- MY_APP_BUILDER_CONFIG_START -->([\s\S]*?)<!-- MY_APP_BUILDER_CONFIG_END -->/);
   if(!match)return null;
@@ -367,11 +394,11 @@ async function fetchApps(){
         :'<span class="app-logo-wrap"><span class="app-logo-fallback">📦</span></span>';
       const asset=(release?.assets||[]).find(z=>String(z.name||'').toLowerCase().endsWith('.apk'));
       const id=String(app.id||'');
-      const apkUrl=asset?.browser_download_url||'https://github.com/chandchand1514-blip/My-App-Builder/releases/download/capacitor-'+encodeURIComponent(app.buildId)+'/app.apk';
-      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(app.createdAt||release?.published_at||Date.now()).toLocaleString()+'</small></span></button><div class="app-actions"><a target="_blank" rel="noopener" href="'+esc(apkUrl)+'">⬇ Download APK</a>'+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
+      const download=asset?'<a target="_blank" rel="noopener" href="'+esc(asset.browser_download_url)+'">⬇ Download APK</a>':'<small>APK abhi available nahi hai</small>';
+      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(app.createdAt||release?.published_at||Date.now()).toLocaleString()+'</small></span></button><div class="app-actions">'+download+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
     }).join(''):'<p class="hint">Is email account mein abhi koi saved app nahi mila.</p>';
     $('savedAppsList').querySelectorAll('[data-open-id]').forEach(b=>b.addEventListener('click',()=>openAppDetails(b.dataset.openId)));
-    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();const id=b.getAttribute('data-edit-id');if(id)openAppDetails(id);};});
+    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();const id=b.getAttribute('data-edit-id');if(id)editApp(id);};});
     $('savedAppsList').querySelectorAll('[data-delete-id]').forEach(b=>b.addEventListener('click',()=>openDeleteModal(b.dataset.deleteId,b)));
     return apps.length;
   }catch(e){$('savedAppsList').textContent=e.message||'App list abhi load nahi ho saki.';return 0}
