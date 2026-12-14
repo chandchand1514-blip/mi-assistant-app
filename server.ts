@@ -57,7 +57,7 @@ async function startServer() {
         }
       }
       const supabaseUser = req.user;
-      const accessToken = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+      const accessToken = String(req.headers.authorization || '').trim().replace(/^Bearer\s+/i, '').trim();
       if (!supabaseUser?.uid || !supabaseUser.email || supabaseUser.email_verified !== true || !accessToken) {
         return res.status(401).json({ success: false, error: 'Verified Supabase account required. MI Assistant mein dobara sign in karein.' });
       }
