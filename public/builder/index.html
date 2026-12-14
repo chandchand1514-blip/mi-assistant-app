@@ -346,23 +346,35 @@ function builderHeaders(extra={}) {
 }
 async function fetchApps(){
   try{
-    const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error();
-    const releases=await r.json();
-    $('savedAppsList').innerHTML=releases.length?releases.map(x=>{
-      const cfg=getReleaseConfig(x.body);
-      const title=esc(cfg?.appName||String(x.name||'My App').split(' | ')[0]);
-      const icon=cfg?.appIconUrl&&/^https:\/\//i.test(cfg.appIconUrl)
+    // Supabase account records are the source of truth. GitHub Releases only
+    // enrich APK download links; a GitHub API failure must not hide saved apps.
+    const appResponse=await fetch('/api/builder/apps?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const appData=await appResponse.json().catch(()=>({}));
+    if(!appResponse.ok)throw Error(appData.error||'Saved apps account se load nahi ho sake.');
+    const apps=Array.isArray(appData)?appData:[];
+    let releases=[];
+    try{
+      const releaseResponse=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+      if(releaseResponse.ok){const data=await releaseResponse.json();if(Array.isArray(data))releases=data;}
+    }catch(e){}
+    const releaseById=new Map(releases.map(x=>[String(x.builderRecordId||x.id||''),x]));
+    $('savedAppsList').innerHTML=apps.length?apps.map(app=>{
+      const release=releaseById.get(String(app.id));
+      const cfg=app.config||getReleaseConfig(release?.body)||{};
+      const title=esc(cfg.appName||app.appName||String(release?.name||'My App').split(' | ')[0]);
+      const icon=cfg.appIconUrl&&/^https:\/\//i.test(cfg.appIconUrl)
         ?'<span class="app-logo-wrap"><img class="app-logo" src="'+esc(cfg.appIconUrl)+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="app-logo-fallback" style="display:none">📦</span></span>'
         :'<span class="app-logo-wrap"><span class="app-logo-fallback">📦</span></span>';
-      const asset=(x.assets||[]).find(z=>z.name.toLowerCase().endsWith('.apk'));
-      const id=String(x.builderRecordId||x.id||'');
-      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(x.published_at).toLocaleString()+'</small></span></button><div class="app-actions">'+(asset?'<a target="_blank" rel="noopener" href="'+esc(asset.browser_download_url)+'">⬇ Download APK</a>':'<span class="hint">APK unavailable</span>')+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
-    }).join(''):'<p class="hint">Abhi koi generated app nahi hai.</p>';
+      const asset=(release?.assets||[]).find(z=>String(z.name||'').toLowerCase().endsWith('.apk'));
+      const id=String(app.id||'');
+      const apkUrl=asset?.browser_download_url||'https://github.com/chandchand1514-blip/My-App-Builder/releases/download/capacitor-'+encodeURIComponent(app.buildId)+'/app.apk';
+      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(app.createdAt||release?.published_at||Date.now()).toLocaleString()+'</small></span></button><div class="app-actions"><a target="_blank" rel="noopener" href="'+esc(apkUrl)+'">⬇ Download APK</a>'+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
+    }).join(''):'<p class="hint">Is email account mein abhi koi saved app nahi mila.</p>';
     $('savedAppsList').querySelectorAll('[data-open-id]').forEach(b=>b.addEventListener('click',()=>openAppDetails(b.dataset.openId)));
-    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>b.addEventListener('click',()=>editApp(b.dataset.editId)));
+    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();const id=b.getAttribute('data-edit-id');if(id)openAppDetails(id);};});
     $('savedAppsList').querySelectorAll('[data-delete-id]').forEach(b=>b.addEventListener('click',()=>openDeleteModal(b.dataset.deleteId,b)));
-    return releases.length;
-  }catch(e){$('savedAppsList').textContent='App list abhi load nahi ho saki.';return 0}
+    return apps.length;
+  }catch(e){$('savedAppsList').textContent=e.message||'App list abhi load nahi ho saki.';return 0}
 }
 const checks=['permCamera','permMicrophone','permLocation','permNotifications','permPhotos','permFiles','permBluetooth','plugCamera','plugGeolocation','plugFilesystem','plugShare','plugDevice','plugNetwork','plugPreferences','plugBrowser','plugLocalNotifications','plugStatusBar','plugSplash','plugHaptics','fullScreen'];
 async function pollBuild(buildId){
