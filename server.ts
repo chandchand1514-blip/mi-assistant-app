@@ -1829,8 +1829,8 @@ Rules for Prompt Engineering:
 
   const utrSubmissionLogs: Array<{ utr: string; amount: number | string; customerName: string; timestamp: string; status: string; vercelStatus: string }> = [];
 
-  // UTR status is handled by the application backend; no Firebase sync.
-  async function updateFirestoreUtr(_utr: string, _status: string, _extra: any = {}) { return; }
+  // UTR status is handled by the application backend; no  sync.
+  async function recordUtrStatusWithoutCloudSync(_utr: string, _status: string, _extra: any = {}) { return; }
 
   // Dedicated UTR verification and submission endpoint that forwards to Vercel backend in STRICT PENDING status
   app.post(['/api/verify-utr', '/api/utr/submit'], express.json(), async (req, res) => {
@@ -1870,7 +1870,7 @@ Rules for Prompt Engineering:
       };
 
       // 1. Sync to cloud database immediately as pending
-      updateFirestoreUtr(cleanUtr, initialStatus, {
+      recordUtrStatusWithoutCloudSync(cleanUtr, initialStatus, {
         amount: payload.amount,
         customerName: payload.customerName,
         customerPhone: payload.customerPhone,
@@ -1991,12 +1991,12 @@ Rules for Prompt Engineering:
                 record.status = 'active';
                 record.approvedAt = new Date().toISOString();
                 utrRecords.set(cleanUtr, record);
-                updateFirestoreUtr(cleanUtr, 'active');
+                recordUtrStatusWithoutCloudSync(cleanUtr, 'active');
               } else if (data.status === 'rejected') {
                 record.status = 'rejected';
                 record.approvedAt = null;
                 utrRecords.set(cleanUtr, record);
-                updateFirestoreUtr(cleanUtr, 'rejected');
+                recordUtrStatusWithoutCloudSync(cleanUtr, 'rejected');
               }
             }
           }
@@ -2047,7 +2047,7 @@ Rules for Prompt Engineering:
       utrRecords.set(cleanUtr, updatedRecord);
 
       // Update cloud database directly
-      updateFirestoreUtr(cleanUtr, 'active', {
+      recordUtrStatusWithoutCloudSync(cleanUtr, 'active', {
         amount: updatedRecord.amount,
         customerName: updatedRecord.customerName,
         customerPhone: updatedRecord.customerPhone,
@@ -2130,7 +2130,7 @@ Rules for Prompt Engineering:
       });
 
       // Update cloud database directly as rejected
-      updateFirestoreUtr(cleanUtr, 'rejected', {
+      recordUtrStatusWithoutCloudSync(cleanUtr, 'rejected', {
         amount: existing?.amount || 19,
         customerName: existing?.customerName || 'Chand Babu',
         customerPhone: existing?.customerPhone || '919876543210',
