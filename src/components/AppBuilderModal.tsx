@@ -37,7 +37,7 @@ export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClos
           return;
         }
         if (!cancelled) {
-          setFrameSrc('https://my-app-builder-82nd.onrender.com/#mi_token=' + encodeURIComponent(session.access_token));
+          setFrameSrc('https://my-app-builder-82nd.onrender.com/?mi_embed=1#mi_token=' + encodeURIComponent(session.access_token));
           setError('');
         }
       } catch {
