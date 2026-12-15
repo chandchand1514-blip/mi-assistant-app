@@ -126,8 +126,8 @@ const AVAILABLE_MODELS = [
   {
     id: 'gemini-4-hydrogen',
     name: 'Hydrogen Coding',
-    tag: 'FREE · 20/DAY',
-    description: 'Dedicated coding model. Automatically falls back to M.i 3.8 Flash when the free quota is exhausted.',
+    tag: 'FREE TIER · LIMITED',
+    description: 'Free access with provider-controlled usage limits. The available quota may vary; automatically falls back to M.i 3.8 Flash when Hydrogen is unavailable or its quota is exhausted.',
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
   }
 ];
