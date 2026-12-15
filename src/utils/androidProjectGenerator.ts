@@ -681,7 +681,6 @@ public class MainActivity extends AppCompatActivity {
                         if (target.contains("accounts.google.com") || 
                             target.contains("google.com/o/oauth2") ||
                             target.contains("googleapis.com") ||
-                            target.contains("firebaseapp.com") ||
                             target.contains("__/auth") ||
                             target.contains("identitytoolkit")) {
                             return false; // let WebView load internally
