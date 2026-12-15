@@ -4942,9 +4942,14 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         ? fullSystemInstructionContent
         : `You are M.i Assistant, a helpful and fast conversational AI. Reply directly to the user's latest message in the selected language (${appLanguage}). Keep ordinary answers concise and natural. Do not include app-building instructions unless the user asks to create or modify an app.`;
 
-      // Route explicit live-web requests through Gemini 4 Hydrogen so its built-in Google Search tool can execute.
+      // Auto-select Hydrogen for live-search requests and update the visible model before sending.
       const liveSearchIntent = /\b(search (the )?web|search online|look up online|internet search|google search|latest|current|today|right now|this week|news|recent|price|weather|forecast|release date|latest version|official documentation)\b|internet par (search|dhundo|dekho)|online (search|dhundo|dekho)|aaj ka|abhi ka|taaza khabar|nayi khabar|vartamaan|filhaal|latest jankari/i.test(promptToSend);
-      const routeToHydrogen = selectedModel === 'gemini-4-hydrogen' || liveSearchIntent;
+      const effectiveModel = liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel;
+      if (effectiveModel !== selectedModel) {
+        setSelectedModel(effectiveModel);
+        localStorage.setItem('gemini_selected_model', effectiveModel);
+        triggerQeToast('Live Search ke liye AI Model: Hydrogen Coding');
+      }
 
       let response: Response | null = null;
       let responseText = '';
@@ -4979,7 +4984,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   content: prefix + m.content
                 };
               }),
-              model: (isAppOrGameCreationReq || routeToHydrogen) ? (selectedModel === 'gemini-4-hydrogen' || liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel) : 'gemini-3.5-flash-lite'
+              model: effectiveModel
             }),
           });
 
@@ -5087,9 +5092,12 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
       let finalContent = data.text || '';
       
-      // Auto-failover works silently in background without showing toast notification
-      if (data.fallbackOccurred && data.activeModel) {
-        // Silent cascade
+      // Keep the visible model label synchronized with the backend's actual model after quota fallback.
+      if (data.activeModel && data.activeModel !== effectiveModel && AVAILABLE_MODELS.some(m => m.id === data.activeModel)) {
+        setSelectedModel(data.activeModel);
+        localStorage.setItem('gemini_selected_model', data.activeModel);
+        const actualModelName = AVAILABLE_MODELS.find(m => m.id === data.activeModel)?.name || data.activeModel;
+        triggerQeToast(`Model switched to ${actualModelName} (quota fallback)`);
       }
 
       // Always strip out markdown image tags (e.g. ![alt text](url) or ![alt text]) which fail to load
