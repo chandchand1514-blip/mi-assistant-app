@@ -864,8 +864,14 @@ Rules for Prompt Engineering:
     }
   });
 
+  // Hydrogen requests require a verified Supabase session; other chat routes remain unchanged.
+  const hydrogenAuthGate = (req: any, res: any, next: any) => {
+    if (req.body?.model === 'gemini-4-hydrogen') return requireAuth(req as AuthRequest, res, next);
+    return next();
+  };
+
   // API Route to handle Chat requests
-  app.post('/api/chat', async (req, res) => {
+  app.post('/api/chat', hydrogenAuthGate, async (req: AuthRequest, res) => {
     try {
       const { message, history = [] } = req.body;
       const incomingModel = typeof req.body.model === 'string' ? req.body.model : '';
@@ -915,6 +921,41 @@ Rules for Prompt Engineering:
         };
 
         if (!hydrogenKey) return fallbackToExistingGemini('Hydrogen API key is not configured');
+
+        // Atomic per-Supabase-account daily quota. Identity comes only from requireAuth.
+        if (!req.user?.uid) return res.status(401).json({ error: 'SUPABASE_LOGIN_REQUIRED', text: 'Hydrogen use karne ke liye verified Supabase account se sign in karein.' });
+        if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
+          return res.status(503).json({ error: 'HYDROGEN_QUOTA_NOT_CONFIGURED', text: 'Hydrogen account quota service configure nahi hai. Admin ko server settings check karni hongi.' });
+        }
+        let hydrogenUsage: any;
+        try {
+          const quotaResponse = await fetch(SUPABASE_REST_URL + '/rest/v1/rpc/consume_hydrogen_daily_quota', {
+            method: 'POST',
+            headers: {
+              apikey: SUPABASE_SERVICE_KEY,
+              Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+              'Content-Type': 'application/json',
+              Accept: 'application/json'
+            },
+            body: JSON.stringify({ p_user_id: req.user.uid }),
+            signal: AbortSignal.timeout(10000)
+          });
+          if (!quotaResponse.ok) {
+            console.error('[Hydrogen quota] Supabase RPC failed:', quotaResponse.status, (await quotaResponse.text()).slice(0, 500));
+            return res.status(503).json({ error: 'HYDROGEN_QUOTA_SERVICE_ERROR', text: 'Hydrogen daily limit verify nahi ho saki. Thodi der baad try karein.' });
+          }
+          hydrogenUsage = await quotaResponse.json();
+        } catch (quotaError: any) {
+          console.error('[Hydrogen quota] Could not reserve account request:', quotaError?.message || quotaError);
+          return res.status(503).json({ error: 'HYDROGEN_QUOTA_SERVICE_ERROR', text: 'Hydrogen daily limit service abhi unavailable hai.' });
+        }
+        if (!hydrogenUsage?.allowed) {
+          return res.status(429).json({
+            error: 'HYDROGEN_ACCOUNT_DAILY_LIMIT',
+            text: 'Is Supabase account ki aaj ki 20 Hydrogen requests poori ho gayi hain. India time ke raat 12 baje limit reset hogi.',
+            hydrogenUsage
+          });
+        }
 
         try {
           const hydrogenResponse = await fetch('https://aiplatform.googleapis.com/v1/projects/mi-assistant-517114/locations/global/interactions', {
@@ -988,6 +1029,7 @@ Rules for Prompt Engineering:
             activeModel: 'gemini-4-hydrogen',
             fallbackOccurred: false,
             googleSearchUsed: searchWasUsed,
+            hydrogenUsage,
             searchQueries: Array.from(searchQueries),
             sources: Array.from(sourceMap.entries()).map(([url, title]) => ({ title, url }))
           });
