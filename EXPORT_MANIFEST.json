@@ -1,8 +1,8 @@
 {
   "packageName": "MI-Assistant-Full-Source-Code.zip",
   "generatedAt": "2026-12-07T20:41:00.169Z",
-  "totalFiles": 51,
-  "totalUncompressedBytes": 1592873,
+  "totalFiles": 45,
+  "totalUncompressedBytes": 1545202,
   "files": [
     {
       "relativePath": ".env.example",
@@ -20,24 +20,6 @@
       "relativePath": "bun.lock",
       "sizeBytes": 171281,
       "category": "config",
-      "redacted": false
-    },
-    {
-      "relativePath": "firebase-applet-config.json",
-      "sizeBytes": 546,
-      "category": "database",
-      "redacted": false
-    },
-    {
-      "relativePath": "firebase-blueprint.json",
-      "sizeBytes": 8438,
-      "category": "database",
-      "redacted": false
-    },
-    {
-      "relativePath": "firestore.rules",
-      "sizeBytes": 2075,
-      "category": "database",
       "redacted": false
     },
     {
@@ -215,21 +197,9 @@
       "redacted": false
     },
     {
-      "relativePath": "src/firebase.ts",
-      "sizeBytes": 36310,
-      "category": "database",
-      "redacted": false
-    },
-    {
       "relativePath": "src/index.css",
       "sizeBytes": 3007,
       "category": "frontend",
-      "redacted": false
-    },
-    {
-      "relativePath": "src/lib/firebase-admin.ts",
-      "sizeBytes": 302,
-      "category": "database",
       "redacted": false
     },
     {
@@ -363,11 +333,6 @@
     "PORT"
   ],
   "externalServices": [
-    {
-      "name": "Firebase Auth & Firestore",
-      "purpose": "Authentication, sessions, user files, profiles, published apps, Android apps, payment UTRs",
-      "configLocation": "firebase-applet-config.json, firebase-blueprint.json, firestore.rules, src/firebase.ts"
-    },
     {
       "name": "Cloud SQL (PostgreSQL + Drizzle ORM)",
       "purpose": "Relational user, created_apps, and chat_sessions storage",
