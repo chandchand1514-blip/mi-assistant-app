@@ -4942,6 +4942,10 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         ? fullSystemInstructionContent
         : `You are M.i Assistant, a helpful and fast conversational AI. Reply directly to the user's latest message in the selected language (${appLanguage}). Keep ordinary answers concise and natural. Do not include app-building instructions unless the user asks to create or modify an app.`;
 
+      // Route explicit live-web requests through Gemini 4 Hydrogen so its built-in Google Search tool can execute.
+      const liveSearchIntent = /\b(search (the )?web|search online|look up online|internet search|google search|latest|current|today|right now|this week|news|recent|price|weather|forecast|release date|latest version|official documentation)\b|internet par (search|dhundo|dekho)|online (search|dhundo|dekho)|aaj ka|abhi ka|taaza khabar|nayi khabar|vartamaan|filhaal|latest jankari/i.test(promptToSend);
+      const routeToHydrogen = selectedModel === 'gemini-4-hydrogen' || liveSearchIntent;
+
       let response: Response | null = null;
       let responseText = '';
       let attempts = 0;
@@ -4975,7 +4979,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   content: prefix + m.content
                 };
               }),
-              model: isAppOrGameCreationReq ? selectedModel : 'gemini-3.5-flash-lite'
+              model: (isAppOrGameCreationReq || routeToHydrogen) ? (selectedModel === 'gemini-4-hydrogen' || liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel) : 'gemini-3.5-flash-lite'
             }),
           });
 
