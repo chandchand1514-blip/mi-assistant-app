@@ -11,9 +11,9 @@ interface AppBuilderModalProps {
 }
 
 /**
- * The Builder is served same-origin inside MI Assistant.
- * Pass the active Supabase access token in the URL fragment (not to the web
- * server); the Builder consumes it for its authenticated API requests.
+ * Load the actual Render Builder so its Saved Apps API and build API use the
+ * same service that owns the Supabase records. Pass the Supabase access token
+ * in the URL fragment so it is not sent to the web server in the request.
  */
 export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClose }) => {
   const [frameSrc, setFrameSrc] = useState('');
@@ -37,7 +37,7 @@ export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClos
           return;
         }
         if (!cancelled) {
-          setFrameSrc('/builder/index.html#mi_token=' + encodeURIComponent(session.access_token));
+          setFrameSrc('https://my-app-builder-82nd.onrender.com/#mi_token=' + encodeURIComponent(session.access_token));
           setError('');
         }
       } catch {
@@ -77,7 +77,7 @@ export const AppBuilderModal: React.FC<AppBuilderModalProps> = ({ isOpen, onClos
           src={frameSrc}
           className="min-h-0 w-full flex-1 border-0 bg-[#070b12]"
           allow="clipboard-read; clipboard-write"
-          referrerPolicy="same-origin"
+          referrerPolicy="no-referrer"
         />
       )}
     </div>
