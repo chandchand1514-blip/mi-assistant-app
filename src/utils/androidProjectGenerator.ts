@@ -6,11 +6,6 @@ export interface CustomPageLink {
 }
 
 export interface AppIntegrationsConfig {
-  enableFirebase?: boolean;
-  firebaseProjectId?: string;
-  firebaseApiKey?: string;
-  firebaseAuthDomain?: string;
-  firebaseCollections?: string[];
   enableGeminiAI?: boolean;
   geminiModel?: string;
   geminiFeatures?: ('chatbot' | 'vision' | 'voice_tts' | 'function_calling')[];
@@ -52,7 +47,7 @@ export interface AndroidAppConfig {
   customOfflineMessage?: string;
   // Jo Marzi Custom Pages
   customPages?: CustomPageLink[];
-  // Real Integrations (AI, Firebase, Google Workspace, APIs)
+  // Real Integrations (AI, Google Workspace, APIs)
   integrations?: AppIntegrationsConfig;
   userEmail?: string;
   userId?: string;
@@ -682,7 +677,7 @@ public class MainActivity extends AppCompatActivity {
                     private boolean handlePopupRouting(String target) {
                         if (target == null) return false;
                         
-                        // Allow Google, Firebase Auth, and Identity Toolkit URLs to run smoothly inside popup dialog
+                        // Allow Google OAuth URLs to run smoothly inside popup dialog
                         if (target.contains("accounts.google.com") || 
                             target.contains("google.com/o/oauth2") ||
                             target.contains("googleapis.com") ||
@@ -1136,34 +1131,10 @@ jobs:
         path: app/build/outputs/apk/debug/*.apk
 `);
 
-  // 12. Real Integrations Boilerplate Suite
+  // 12. AI, Google Workspace, and Custom API integrations
   const integrations = app.integrations || {};
 
-  // (A) Firebase Integration File
-  zip.file('integrations/firebaseConfig.ts', `// Firebase Integration Boilerplate for ${appName}
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, collection, doc, setDoc, getDocs, onSnapshot } from 'firebase/firestore';
-import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-
-const firebaseConfig = {
-  apiKey: "${integrations.firebaseApiKey || 'AIzaSyDummyKeyReplaceWithYourOwn'}",
-  authDomain: "${integrations.firebaseAuthDomain || (integrations.firebaseProjectId ? `${integrations.firebaseProjectId}.firebaseapp.com` : 'your-app.firebaseapp.com')}",
-  projectId: "${integrations.firebaseProjectId || 'your-firebase-project-id'}",
-  storageBucket: "${integrations.firebaseProjectId ? `${integrations.firebaseProjectId}.appspot.com` : 'your-app.appspot.com'}"
-};
-
-export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-export const db = getFirestore(app);
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-
-// Helper: Save User Data
-export async function saveUserData(userId: string, data: Record<string, any>) {
-  return await setDoc(doc(db, 'users', userId), { ...data, updatedAt: new Date().toISOString() }, { merge: true });
-}
-`);
-
-  // (B) Gemini & AI Integration File
+  // (A) Gemini & AI Integration File
   zip.file('integrations/geminiService.ts', `// Google Gemini & AI Integration Service for ${appName}
 import { GoogleGenAI } from "@google/genai";
 
@@ -1214,7 +1185,6 @@ Your Android App Studio Project has been successfully generated with **M.i Assis
 - **Custom Logo:** ${logoInfo ? 'Custom uploaded logo attached' : 'Standard app icon'}
 - **Splash Screen:** ${app.enableSplashScreen ? `Enabled (${splashDuration} seconds duration)` : 'Disabled'}
 - **Offline / Error Screen:** ${app.enableOfflineScreen ? `Enabled ("${offlineTitle}")` : 'Disabled'}
-- **Firebase Suite:** ${integrations.enableFirebase ? `Enabled (Project ID: ${integrations.firebaseProjectId || 'configured'})` : 'Disabled'}
 - **Gemini AI:** ${integrations.enableGeminiAI ? `Enabled (Model: ${integrations.geminiModel || 'gemini-3.8-flash'})` : 'Disabled'}
 - **Google Workspace:** ${integrations.enableGoogleWorkspace ? 'Enabled' : 'Disabled'}
 - **Custom API / Webhook:** ${integrations.enableCustomApi ? (integrations.apiEndpoint || 'Configured') : 'Disabled'}
