@@ -4943,7 +4943,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         : `You are M.i Assistant, a helpful and fast conversational AI. Reply directly to the user's latest message in the selected language (${appLanguage}). Keep ordinary answers concise and natural. Do not include app-building instructions unless the user asks to create or modify an app.`;
 
       // Auto-select Hydrogen for live-search requests and update the visible model before sending.
-      const liveSearchIntent = /\b(search (the )?web|search online|look up online|internet search|google search|latest|current|today|right now|this week|news|recent|price|weather|forecast|release date|latest version|official documentation)\b|internet par (search|dhundo|dekho)|online (search|dhundo|dekho)|aaj ka|abhi ka|taaza khabar|nayi khabar|vartamaan|filhaal|latest jankari/i.test(promptToSend);
+      const liveSearchIntent = /\b(live search|live web|web search|browse (the )?web|web browsing|external search|search tool|search (the )?web|search online|look up online|internet search|google search|latest|current|today|right now|this week|news|recent|price|weather|forecast|release date|latest version|official documentation)\b|internet par (search|dhundo|dekho)|online (search|dhundo|dekho)|aaj ka|abhi ka|taaza khabar|nayi khabar|vartamaan|filhaal|latest jankari/i.test(promptToSend);
       const effectiveModel = liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel;
       if (effectiveModel !== selectedModel) {
         setSelectedModel(effectiveModel);
@@ -4968,7 +4968,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
             body: JSON.stringify({ 
               message: enrichedPrompt,
               language: appLanguage,
-              systemInstruction: systemInstructionContent,
+              systemInstruction: liveSearchIntent
+                ? systemInstructionContent + ' MANDATORY LIVE SEARCH: Use the enabled Google Search tool for this request before answering. Do not claim that browsing or search tools are unavailable when the tool is provided. If Google Search cannot execute, clearly report that search failed; never answer from memory as if it were current.'
+                : systemInstructionContent,
               history: activeSession.messages.slice(isAppOrGameCreationReq ? -15 : -8).map(m => {
                 // Include grounding/media indicators in history so the model remembers them without embedding huge base64
                 let prefix = '';
@@ -4984,7 +4986,8 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                   content: prefix + m.content
                 };
               }),
-              model: effectiveModel
+              model: effectiveModel,
+              requireGoogleSearch: liveSearchIntent
             }),
           });
 
