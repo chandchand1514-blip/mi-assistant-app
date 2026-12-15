@@ -363,9 +363,9 @@ $('restoreSplashBackground').addEventListener('click',()=>{
  if(src){$('splashImagePreview').src=src;$('splashImagePreview').style.display='block';}
  $('removeSplashBackground').textContent='Background Remove';updateSplashPreview();
 });
-async function uploadImage(inputId){const f=inputId==='splashImageFile'?(processedSplashFile||$(inputId).files[0]):$(inputId).files[0];if(!f)return '';const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});const r=await fetch('/api/upload-image',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify({fileName:f.name,mimeType:f.type,data})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Image upload nahi ho saki');return d.url}
+async function uploadImage(inputId){const f=inputId==='splashImageFile'?(processedSplashFile||$(inputId).files[0]):$(inputId).files[0];if(!f)return '';const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});const r=await fetch('/api/builder/upload-image',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify({fileName:f.name,mimeType:f.type,data})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Image upload nahi ho saki');return d.url}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function downloadLatestApk(){const b=$('latestApkBtn'),h=$('latestApkHint');b.disabled=true;b.textContent='APK dhoondh rahe hain…';h.textContent='GitHub Releases check ho rahe hain…';try{const r=await fetch('/api/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Release list load nahi hui');const releases=await r.json();const release=releases.find(x=>(x.assets||[]).some(a=>a.name.toLowerCase().endsWith('.apk')));const apk=release&&(release.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));if(!apk){h.textContent='Abhi APK available nahi hai. Pehle Android Build successful hona zaroori hai.';return;}h.textContent='APK mil gaya: '+apk.name;window.location.href=apk.browser_download_url;}catch(e){h.textContent='Download link load nahi hua: '+e.message;}finally{b.disabled=false;b.textContent='⬇ Download Latest APK';}}
+async function downloadLatestApk(){const b=$('latestApkBtn'),h=$('latestApkHint');b.disabled=true;b.textContent='APK dhoondh rahe hain…';h.textContent='GitHub Releases check ho rahe hain…';try{const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Release list load nahi hui');const releases=await r.json();const release=releases.find(x=>(x.assets||[]).some(a=>a.name.toLowerCase().endsWith('.apk')));const apk=release&&(release.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));if(!apk){h.textContent='Abhi APK available nahi hai. Pehle Android Build successful hona zaroori hai.';return;}h.textContent='APK mil gaya: '+apk.name;window.location.href=apk.browser_download_url;}catch(e){h.textContent='Download link load nahi hua: '+e.message;}finally{b.disabled=false;b.textContent='⬇ Download Latest APK';}}
 let pendingDelete={id:null,button:null};
 let editAssetUrls={appIconUrl:"",splashImageUrl:""};
 function closeDeleteModal(){ $('deleteModal').classList.remove('show');pendingDelete={id:null,button:null}; }
@@ -398,14 +398,14 @@ $('toggleBuildReview')?.addEventListener('click',()=>{const box=$('buildReview')
 let activeDetailsId=null;
 async function openAppDetails(id){
   try{
-    const r=await fetch('/api/apps/'+encodeURIComponent(id)+'?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const r=await fetch('/api/builder/apps/'+encodeURIComponent(id)+'?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.success||!d.app)throw Error(d.error||'Saved app details load nahi hui');
     const app=d.app,cfg=app.config||{};
     activeDetailsId=String(id);
     let release=null,asset=null;
     try{
-      const rr=await fetch('/api/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+      const rr=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
       if(rr.ok){
         const releases=await rr.json();
         release=Array.isArray(releases)?releases.find(x=>String(x.builderRecordId||x.id)===String(id)):null;
@@ -460,7 +460,7 @@ function getReleaseConfig(body){
   if(!match)return null;
   try{return JSON.parse(match[1].trim())}catch(e){return null}
 }
-function editApp(id){setMainPage('builder');const form=document.getElementById('buildForm');if(form){form.hidden=false;form.style.setProperty('display','block','important');}const apps=document.getElementById('savedAppsPage');if(apps){apps.hidden=true;apps.style.setProperty('display','none','important');}const details=document.getElementById('appDetailsPage');if(details){details.hidden=true;details.style.setProperty('display','none','important');}showWizardStep(1);document.getElementById('buildStatus').textContent='Saved app ki saari details load ho rahi hain…';fetch('/api/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Saved app load nahi hua');return d;}).then(d=>{const cfg=d.app.config||{};const map={appName:'appName',packageName:'packageName',appUrl:'appUrl',appCategory:'appCategory',versionName:'versionName',versionCode:'versionCode',orientation:'orientation',buildType:'buildType',callbackUrl:'callbackUrl',appLinkUrl:'appLinkUrl',themeColor:'themeColor',splashColor:'splashColor',splashDuration:'splashDuration',splashImageSize:'splashImageSize',splashImageX:'splashImageX',splashImageY:'splashImageY',splashImageFit:'splashImageFit',statusBar:'statusBar',statusBarMode:'statusBarMode',statusBarColor:'statusBarColor',navigationBarMode:'navigationBarMode',navigationBarColor:'navigationBarColor',sourceRepo:'sourceRepo',sourceBranch:'sourceBranch'};Object.entries(map).forEach(([k,v])=>{if($(v)&&cfg[k]!==undefined){$(v).value=(k==='versionCode'?String(Math.max(1,Number(cfg[k])||1)+1):cfg[k]);$(v).dispatchEvent(new Event($(v).type==='range'?'input':'change',{bubbles:true}));}});const splashDefaults={splashImageSize:'70',splashImageX:'0',splashImageY:'0',splashImageFit:'contain'};Object.entries(splashDefaults).forEach(([k,v])=>{if($(k)&&cfg[k]===undefined){$(k).value=v;$(k).dispatchEvent(new Event($(k).type==='range'?'input':'change',{bubbles:true}));}});checks.forEach(k=>{if($(k))$(k).checked=cfg[k]===true});editAssetUrls={appIconUrl:cfg.appIconUrl||'',splashImageUrl:cfg.splashImageUrl||''};$('sourceRepoToken').value=d.sourceRepoToken||'';if(editAssetUrls.appIconUrl){$('appIconPreview').src=editAssetUrls.appIconUrl;$('appIconPreview').style.display='block'}if(editAssetUrls.splashImageUrl){$('splashImagePreview').src=editAssetUrls.splashImageUrl;$('splashImagePreview').style.display='block';originalSplashPreviewSrc=editAssetUrls.splashImageUrl;processedSplashFile=null;}updateWizardIdentity();updateSplashPreview();showBuilderPage();showWizardStep(1);$('buildStatus').textContent='Purani settings load ho gayi hain. Saari saved details Step 1 se edit karein. Version Code agle update ke liye badha diya gaya hai. Changes karke Build karein.'}).catch(e=>$('buildStatus').textContent=e.message)}
+function editApp(id){setMainPage('builder');const form=document.getElementById('buildForm');if(form){form.hidden=false;form.style.setProperty('display','block','important');}const apps=document.getElementById('savedAppsPage');if(apps){apps.hidden=true;apps.style.setProperty('display','none','important');}const details=document.getElementById('appDetailsPage');if(details){details.hidden=true;details.style.setProperty('display','none','important');}showWizardStep(1);document.getElementById('buildStatus').textContent='Saved app ki saari details load ho rahi hain…';fetch('/api/builder/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Saved app load nahi hua');return d;}).then(d=>{const cfg=d.app.config||{};const map={appName:'appName',packageName:'packageName',appUrl:'appUrl',appCategory:'appCategory',versionName:'versionName',versionCode:'versionCode',orientation:'orientation',buildType:'buildType',callbackUrl:'callbackUrl',appLinkUrl:'appLinkUrl',themeColor:'themeColor',splashColor:'splashColor',splashDuration:'splashDuration',splashImageSize:'splashImageSize',splashImageX:'splashImageX',splashImageY:'splashImageY',splashImageFit:'splashImageFit',statusBar:'statusBar',statusBarMode:'statusBarMode',statusBarColor:'statusBarColor',navigationBarMode:'navigationBarMode',navigationBarColor:'navigationBarColor',sourceRepo:'sourceRepo',sourceBranch:'sourceBranch'};Object.entries(map).forEach(([k,v])=>{if($(v)&&cfg[k]!==undefined){$(v).value=(k==='versionCode'?String(Math.max(1,Number(cfg[k])||1)+1):cfg[k]);$(v).dispatchEvent(new Event($(v).type==='range'?'input':'change',{bubbles:true}));}});const splashDefaults={splashImageSize:'70',splashImageX:'0',splashImageY:'0',splashImageFit:'contain'};Object.entries(splashDefaults).forEach(([k,v])=>{if($(k)&&cfg[k]===undefined){$(k).value=v;$(k).dispatchEvent(new Event($(k).type==='range'?'input':'change',{bubbles:true}));}});checks.forEach(k=>{if($(k))$(k).checked=cfg[k]===true});editAssetUrls={appIconUrl:cfg.appIconUrl||'',splashImageUrl:cfg.splashImageUrl||''};$('sourceRepoToken').value=d.sourceRepoToken||'';if(editAssetUrls.appIconUrl){$('appIconPreview').src=editAssetUrls.appIconUrl;$('appIconPreview').style.display='block'}if(editAssetUrls.splashImageUrl){$('splashImagePreview').src=editAssetUrls.splashImageUrl;$('splashImagePreview').style.display='block';originalSplashPreviewSrc=editAssetUrls.splashImageUrl;processedSplashFile=null;}updateWizardIdentity();updateSplashPreview();showBuilderPage();showWizardStep(1);$('buildStatus').textContent='Purani settings load ho gayi hain. Saari saved details Step 1 se edit karein. Version Code agle update ke liye badha diya gaya hai. Changes karke Build karein.'}).catch(e=>$('buildStatus').textContent=e.message)}
 const builderDeviceId=(()=>{let id=localStorage.getItem('myAppBuilderDeviceId');if(!id){id=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});localStorage.setItem('myAppBuilderDeviceId',id);}return id;})();
 (function captureMiAssistantGoogleSession(){
  try {
@@ -477,13 +477,13 @@ async function fetchApps(){
   try{
     // Load account-owned Supabase records first so a GitHub Releases API hiccup
     // can never make the Saved Apps page look empty.
-    const appResponse=await fetch('/api/apps?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const appResponse=await fetch('/api/builder/apps?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
     const appData=await appResponse.json().catch(()=>[]);
     if(!appResponse.ok)throw Error(appData.error||'Saved apps account se load nahi ho sake.');
     const apps=Array.isArray(appData)?appData:[];
     let releases=[];
     try{
-      const releaseResponse=await fetch('/api/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+      const releaseResponse=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
       if(releaseResponse.ok){const data=await releaseResponse.json();if(Array.isArray(data))releases=data;}
     }catch(e){}
     const releaseById=new Map(releases.map(x=>[String(x.builderRecordId||x.id||''),x]));
@@ -509,7 +509,7 @@ const checks=['permCamera','permMicrophone','permLocation','permNotifications','
 async function pollBuild(buildId){
   const status=$('buildStatus');
   try{
-    const r=await fetch('/api/build-status/'+encodeURIComponent(buildId)+'?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const r=await fetch('/api/builder/build-status/'+encodeURIComponent(buildId)+'?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
     const d=await r.json();
     if(!r.ok||!d.success) throw Error(d.error||'Build status load nahi hua');
     const steps=(d.steps||[]).map(step=>{
@@ -557,7 +557,7 @@ async function buildApp(){
     if($('appIconFile').files[0])payload.appIconUrl=await uploadImage('appIconFile');
     if($('splashImageFile').files[0]||processedSplashFile)payload.splashImageUrl=await uploadImage('splashImageFile');
     status.textContent='GitHub Actions ko Capacitor Android build request bhej rahe hain…';
-    const r=await fetch('/api/build',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
+    const r=await fetch('/api/builder/build',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
     $('sourceRepoToken').value='';
     payload.sourceRepoToken='';
     const d=await r.json();
