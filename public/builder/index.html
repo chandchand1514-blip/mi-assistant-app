@@ -161,97 +161,6 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
 }
 
 
-
-/* Saved Apps only: compact two-column tiles inside the MI Assistant embedded Builder. */
-html body #savedAppsPage #savedAppsList.top-apps-list{
- display:grid!important;
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
- align-items:stretch!important;
- gap:8px!important;
- width:100%!important;
-}
-html body #savedAppsPage #savedAppsList.top-apps-list>.app{
- display:flex!important;
- flex-direction:column!important;
- flex-wrap:nowrap!important;
- align-items:stretch!important;
- justify-content:flex-start!important;
- gap:7px!important;
- width:100%!important;
- min-width:0!important;
- min-height:0!important;
- margin:0!important;
- padding:9px!important;
- box-sizing:border-box!important;
- border:1px solid #294866!important;
- border-radius:11px!important;
- background:#091d32!important;
-}
-html body #savedAppsPage #savedAppsList .app-main{
- display:flex!important;
- flex-direction:row!important;
- align-items:center!important;
- gap:7px!important;
- width:100%!important;
- min-width:0!important;
- flex:1 1 auto!important;
- padding:0!important;
-}
-html body #savedAppsPage #savedAppsList .app-main .app-title{
- display:block!important;
- flex:1 1 0!important;
- width:0!important;
- min-width:0!important;
- overflow:hidden!important;
-}
-html body #savedAppsPage #savedAppsList .app-title b{
- display:block!important;
- width:100%!important;
- font-size:12px!important;
- line-height:1.25!important;
- white-space:normal!important;
- overflow-wrap:anywhere!important;
-}
-html body #savedAppsPage #savedAppsList .app-title small{
- display:block!important;
- width:100%!important;
- margin-top:3px!important;
- font-size:9px!important;
- line-height:1.2!important;
- white-space:nowrap!important;
- overflow:hidden!important;
- text-overflow:ellipsis!important;
-}
-html body #savedAppsPage #savedAppsList .app .app-logo-wrap{
- width:34px!important;
- height:34px!important;
- flex:0 0 34px!important;
-}
-html body #savedAppsPage #savedAppsList .app-actions{
- display:flex!important;
- flex-direction:row!important;
- align-items:center!important;
- justify-content:flex-start!important;
- flex-wrap:wrap!important;
- gap:4px!important;
- width:100%!important;
- padding:0!important;
-}
-html body #savedAppsPage #savedAppsList .app-actions a,
-html body #savedAppsPage #savedAppsList .app-actions button{
- margin:0!important;
- padding:5px 6px!important;
- font-size:9px!important;
- line-height:1.1!important;
- white-space:nowrap!important;
-}
-@media(max-width:360px){
- html body #savedAppsPage #savedAppsList.top-apps-list{gap:5px!important}
- html body #savedAppsPage #savedAppsList.top-apps-list>.app{padding:7px!important}
- html body #savedAppsPage #savedAppsList .app-actions{gap:3px!important}
- html body #savedAppsPage #savedAppsList .app-actions a,
- html body #savedAppsPage #savedAppsList .app-actions button{font-size:8px!important;padding:5px 4px!important}
-}
 </style></head>
 <body><div id="validationToast" class="validation-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="validation-toast-icon" aria-hidden="true">!</span><span class="validation-toast-message" id="validationToastMessage">Please check the required field.</span></div><main class="wrap">
 <header class="hero"><div class="hero-top"><div class="language-control notranslate" translate="no"><span aria-hidden="true">🌐</span><label class="language-label" for="pageLanguage">भाषा / Language</label><select id="pageLanguage" aria-label="Choose language"><option value="hi">हिन्दी</option><option value="hinglish" selected>Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="or">ଓଡ଼ିଆ</option><option value="as">অসমীয়া</option><option value="ur">اردو</option><option value="sa">संस्कृतम्</option><option value="kok">कोंकणी</option><option value="mni">মৈতৈলোন্</option><option value="ne">नेपाली</option><option value="ks">कॉशुर</option><option value="sd">سنڌي</option><option value="doi">डोगरी</option><option value="brx">बड़ो</option><option value="sat">संताली</option></select></div></div><h1>My App Builder</h1><p>Apni website ko Android app mein badlein. App identity, icon, splash screen, navigation, native permissions aur build options ek jagah set karein.</p><div id="google_translate_element" aria-hidden="true"></div></header>
@@ -424,7 +333,17 @@ function getReleaseConfig(body){
 }
 function editApp(id){fetch('/api/builder/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Saved app load nahi hua');return d;}).then(d=>{const cfg=d.app.config||{};const map={appName:'appName',packageName:'packageName',appUrl:'appUrl',appCategory:'appCategory',versionName:'versionName',versionCode:'versionCode',orientation:'orientation',buildType:'buildType',callbackUrl:'callbackUrl',appLinkUrl:'appLinkUrl',themeColor:'themeColor',splashColor:'splashColor',splashDuration:'splashDuration',statusBar:'statusBar',statusBarMode:'statusBarMode',statusBarColor:'statusBarColor',navigationBarMode:'navigationBarMode',navigationBarColor:'navigationBarColor',sourceRepo:'sourceRepo',sourceBranch:'sourceBranch'};Object.entries(map).forEach(([k,v])=>{if($(v)&&cfg[k]!==undefined){$(v).value=(k==='versionCode'?String(Math.max(1,Number(cfg[k])||1)+1):cfg[k]);if($(v).tagName==='SELECT')$(v).dispatchEvent(new Event('change',{bubbles:true}));}});checks.forEach(k=>{if($(k))$(k).checked=cfg[k]===true});editAssetUrls={appIconUrl:cfg.appIconUrl||'',splashImageUrl:cfg.splashImageUrl||''};$('sourceRepoToken').value=d.sourceRepoToken||'';if(editAssetUrls.appIconUrl){$('appIconPreview').src=editAssetUrls.appIconUrl;$('appIconPreview').style.display='block'}if(editAssetUrls.splashImageUrl){$('splashImagePreview').src=editAssetUrls.splashImageUrl;$('splashImagePreview').style.display='block'}updateWizardIdentity();showWizardStep(1);$('buildStatus').textContent='Purani settings load ho gayi hain. Version Code agle update ke liye badha diya gaya hai. Changes karke Build karein.'}).catch(e=>$('buildStatus').textContent=e.message)}
 const builderDeviceId=(()=>{let id=localStorage.getItem('myAppBuilderDeviceId');if(!id){id=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});localStorage.setItem('myAppBuilderDeviceId',id);}return id;})();
-function builderHeaders(extra={}) { return {'X-Builder-Id':builderDeviceId,...extra}; }
+(function captureMiAssistantGoogleSession(){
+ try {
+  const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+  const token=hash.get('mi_token');
+  if(token){sessionStorage.removeItem('miAssistantFirebaseToken');sessionStorage.setItem('miAssistantSupabaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
+ } catch(e) {}
+})();
+function builderHeaders(extra={}) {
+ const token=sessionStorage.getItem('miAssistantSupabaseToken')||'';
+ return {'X-Builder-Id':builderDeviceId,...(token?{Authorization:'Bearer '+token}:{}),...extra};
+}
 async function fetchApps(){
   try{
     const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error();
@@ -553,4 +472,34 @@ $('appIconFile').addEventListener('change',updateWizardIdentity);
 try{localStorage.removeItem(wizardDraftKey);}catch(e){}currentWizardStep=1;showWizardStep(1);
 const savedBuildId=localStorage.getItem('myAppBuilderLastBuildId');if(savedBuildId)pollBuild(savedBuildId);
 
-</script><script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script></body></html>
+</script><script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script><script>
+(function(){
+  if (window.__miNativeApkDownloadHook) return;
+  window.__miNativeApkDownloadHook = true;
+  document.addEventListener('click', function(event) {
+    const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = link.href || '';
+    const label = (link.textContent || '').trim();
+    let path = '';
+    try { path = new URL(href, location.href).pathname; } catch (_) {}
+    const isApk = /\.apk$/i.test(path) || /download\s+apk/i.test(label);
+    if (!isApk || !window.StaffProPdfBridge || typeof window.StaffProPdfBridge.enqueueDownload !== 'function') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    let filename = 'MI_Assistant.apk';
+    try { filename = decodeURIComponent(path.split('/').pop() || filename); } catch (_) {}
+    if (!/\.apk$/i.test(filename)) filename += '.apk';
+    try {
+      const downloadId = window.StaffProPdfBridge.enqueueDownload(href, filename, 'application/vnd.android.package-archive');
+      const status = document.getElementById('buildStatus');
+      if (status) status.textContent = 'APK download shuru ho gaya. Android notification aur Downloads/MI Assistant folder check karein. Download ID: ' + downloadId;
+      else alert('APK download shuru ho gaya. Downloads/MI Assistant folder check karein.');
+    } catch (error) {
+      alert('APK download shuru nahi hua: ' + (error && error.message ? error.message : String(error)));
+    }
+  }, true);
+})();
+</script>
+
+</body></html>
