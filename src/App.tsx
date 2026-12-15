@@ -780,13 +780,8 @@ export default function App() {
     }
     return saved;
   });
-  const [hydrogenUsageToday, setHydrogenUsageToday] = useState<number>(() => {
-    try {
-      const today = new Date().toLocaleDateString('en-CA');
-      const saved = JSON.parse(localStorage.getItem('hydrogen_usage_today') || '{}');
-      return saved.date === today && Number.isFinite(saved.count) ? saved.count : 0;
-    } catch { return 0; }
-  });
+  // Server-authoritative per-account count; never trust a device-local quota counter.
+  const [hydrogenUsageToday, setHydrogenUsageToday] = useState<number>(0);
   const [appLanguage, setAppLanguage] = useState<string>(() => {
     try { return localStorage.getItem('app_language') || 'Hindi'; } catch { return 'Hindi'; }
   });
@@ -4966,20 +4961,22 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       while (attempts < maxAttempts) {
         attempts++;
         try {
-          if (effectiveModel === 'gemini-4-hydrogen') {
-            const today = new Date().toLocaleDateString('en-CA');
-            let nextCount = 1;
-            try {
-              const saved = JSON.parse(localStorage.getItem('hydrogen_usage_today') || '{}');
-              nextCount = saved.date === today && Number.isFinite(saved.count) ? saved.count + 1 : 1;
-            } catch { nextCount = 1; }
-            localStorage.setItem('hydrogen_usage_today', JSON.stringify({ date: today, count: nextCount }));
-            setHydrogenUsageToday(nextCount);
+          const hydrogenAccessToken = effectiveModel === 'gemini-4-hydrogen'
+            ? await auth.currentUser?.getIdToken()
+            : null;
+          if (effectiveModel === 'gemini-4-hydrogen' && !hydrogenAccessToken) {
+            updateSessionMessages(activeSessionId, [
+              ...newMessages,
+              { id: Date.now().toString(), role: 'ai', content: 'Hydrogen Coding ke liye pehle verified Supabase account mein sign in karein.' }
+            ]);
+            setIsLoading(false);
+            return;
           }
           response = await fetch('/api/chat', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              ...(hydrogenAccessToken ? { 'Authorization': 'Bearer ' + hydrogenAccessToken } : {})
             },
             signal: abortControllerRef.current.signal,
             body: JSON.stringify({ 
@@ -5079,6 +5076,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
           throw new Error('Server reload ho raha hai. Kripya 2 second baad dobara message bhejein.');
         }
         data = JSON.parse(responseText);
+        if (effectiveModel === 'gemini-4-hydrogen' && data?.hydrogenUsage) {
+          setHydrogenUsageToday(Number(data.hydrogenUsage.used) || 0);
+        }
       } catch (e) {
         if (e instanceof Error && (e.message.includes('Server reload') || e.message.includes('starting up'))) {
           throw e;
@@ -5873,7 +5873,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
                       {selectedModel === 'gemini-4-hydrogen' && (
                         <div className="px-1.5 pt-1 text-[8px] text-cyan-300 font-semibold">
-                          Hydrogen requests sent today on this device: {hydrogenUsageToday}
+                          This account: {hydrogenUsageToday}/20 today · {Math.max(0, 20 - hydrogenUsageToday)} left
                         </div>
                       )}
                       {/* Continuous Auto-Failover Indicator */}
