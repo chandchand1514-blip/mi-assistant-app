@@ -9,10 +9,12 @@ import { GoogleGenAI, Modality } from '@google/genai';
 import { buildRealApk } from './server/apkBuilder.js';
 import { buildSourceExportPackage } from './server/sourceExporter.ts';
 import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
-import { getOrCreateUser, getUserApps, saveUserApp } from './src/db/users.ts';
 
 async function startServer() {
   const app = express();
+  const SUPABASE_REST_URL = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  const SUPABASE_SERVICE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '');
+
   
   // Dynamic port detection: In AI Studio dev container nginx routes to 3000.
   // In deployed Cloud Run, Cloud Run sets PORT (usually 8080) and expects container to listen on it.
@@ -54,23 +56,14 @@ async function startServer() {
           break;
         }
       }
-      const User = req.user;
-      if (!User?.uid || !User.email || User.email_verified !== true) {
-        return res.status(401).json({ success: false, error: 'Verified Google account required. MI Assistant mein dobara sign in karein.' });
+      const supabaseUser = req.user;
+      const accessToken = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+      if (!supabaseUser?.uid || !supabaseUser.email || supabaseUser.email_verified !== true || !accessToken) {
+        return res.status(401).json({ success: false, error: 'Verified Supabase account required. MI Assistant mein dobara sign in karein.' });
       }
-      const bridgeSecret = String(process.env.BUILDER_AUTH_BRIDGE_SECRET || '');
-      if (!bridgeSecret) return res.status(503).json({ success: false, error: 'Builder account sync abhi configure nahi hua.' });
-      const b64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
-      const bridgeHeader = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-      const bridgePayload = b64url(JSON.stringify({
-        iss: 'mi-assistant', sub: User.uid, email: User.email.toLowerCase(),
-        email_verified: true, name: User.name || User.email.split('@')[0],
-        iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600
-      }));
-      const bridgeInput = bridgeHeader + '.' + bridgePayload;
-      const bridgeSignature = crypto.createHmac('sha256', bridgeSecret).update(bridgeInput).digest('base64url');
-      const bridgeToken = bridgeInput + '.' + bridgeSignature;
-      const headers: Record<string, string> = { Authorization: 'Bearer ' + bridgeToken, Accept: 'application/json' };
+      // Forward the exact Supabase session token. Builder verifies it against
+      // the same Supabase project and uses auth.users.id as owner_id.
+      const headers: Record<string, string> = { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' };
       const contentType = req.get('content-type');
       if (contentType) headers['Content-Type'] = contentType;
       const method = req.method.toUpperCase();
@@ -784,64 +777,86 @@ Rules for Prompt Engineering:
   app.get('/api/export-source-zip', handleDownloadSourceZip);
   app.get('/MI-Assistant-Full-Source-Code.zip', handleDownloadSourceZip);
 
-  // Cloud SQL Database Routes (Secured with Supabase Auth)
+  // Supabase profile and app records (all scoped to the verified Supabase user ID).
   app.post('/api/db/sync-user', requireAuth, async (req: AuthRequest, res) => {
     try {
-      const uid = req.user?.uid;
-      const email = req.user?.email || (req.body?.email as string) || '';
-      const displayName = req.user?.name || (req.body?.displayName as string) || undefined;
-      const photoUrl = req.user?.picture || (req.body?.photoUrl as string) || undefined;
-
-      if (!uid) {
-        return res.status(400).json({ error: 'User UID missing' });
+      if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
+        return res.status(503).json({ error: 'Supabase database is not configured' });
       }
-
-      const user = await getOrCreateUser(uid, email, displayName, photoUrl);
-      res.json({ success: true, user });
+      const uid = req.user?.uid;
+      const email = req.user?.email || '';
+      if (!uid || !email) return res.status(400).json({ error: 'User identity missing' });
+      const row = {
+        id: uid,
+        email,
+        display_name: req.user?.name || req.body?.displayName || email.split('@')[0],
+        photo_url: req.body?.photoUrl || null,
+        updated_at: new Date().toISOString()
+      };
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/user_profiles?on_conflict=id', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify(row),
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) throw new Error('Supabase profile sync failed: ' + await response.text());
+      const saved = await response.json();
+      return res.json({ success: true, user: Array.isArray(saved) ? saved[0] : saved });
     } catch (error: any) {
-      console.error('Failed to sync user to Cloud SQL:', error);
-      res.status(500).json({ error: error.message || 'Failed to sync user' });
+      console.error('Failed to sync user to Supabase:', error);
+      return res.status(500).json({ error: error.message || 'Failed to sync user' });
     }
   });
 
   app.get('/api/db/apps', requireAuth, async (req: AuthRequest, res) => {
     try {
+      if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return res.status(503).json({ error: 'Supabase database is not configured' });
       const uid = req.user?.uid;
-      if (!uid) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
-      const apps = await getUserApps(uid);
-      res.json(apps);
+      if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+      const url = SUPABASE_REST_URL + '/rest/v1/created_android_apps?user_id=eq.' + encodeURIComponent(uid) + '&select=*&order=updated_at.desc';
+      const response = await fetch(url, {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) throw new Error('Supabase app lookup failed: ' + await response.text());
+      const rows = await response.json();
+      return res.json((Array.isArray(rows) ? rows : []).map((row: any) => ({ id: row.id, userId: row.user_id, ...row.app_data })));
     } catch (error: any) {
-      console.error('Failed to fetch apps from Cloud SQL:', error);
-      res.status(500).json({ error: error.message || 'Failed to fetch apps' });
+      console.error('Failed to fetch apps from Supabase:', error);
+      return res.status(500).json({ error: error.message || 'Failed to fetch apps' });
     }
   });
 
   app.post('/api/db/apps', requireAuth, async (req: AuthRequest, res) => {
     try {
+      if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return res.status(503).json({ error: 'Supabase database is not configured' });
       const uid = req.user?.uid;
-      if (!uid) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
-      const { appId, name, url, packageName, version, customScheme, configJson } = req.body;
-      if (!appId || !name || !url) {
-        return res.status(400).json({ error: 'Missing required app fields' });
-      }
-      const saved = await saveUserApp({
-        appId,
-        userId: uid,
-        name,
-        url,
-        packageName,
-        version,
-        customScheme,
-        configJson: typeof configJson === 'string' ? configJson : JSON.stringify(configJson || {}),
+      if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+      const { appId, name, url, packageName, version, customScheme, configJson } = req.body || {};
+      if (!appId || !name || !url) return res.status(400).json({ error: 'Missing required app fields' });
+      const appData = { name, url, packageName, version, customScheme, configJson };
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/created_android_apps?on_conflict=id', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify({ id: appId, user_id: uid, app_data: appData, updated_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(7000)
       });
-      res.json({ success: true, app: saved });
+      if (!response.ok) throw new Error('Supabase app save failed: ' + await response.text());
+      const rows = await response.json();
+      return res.json({ success: true, app: Array.isArray(rows) ? rows[0] : rows });
     } catch (error: any) {
-      console.error('Failed to save app to Cloud SQL:', error);
-      res.status(500).json({ error: error.message || 'Failed to save app' });
+      console.error('Failed to save app to Supabase:', error);
+      return res.status(500).json({ error: error.message || 'Failed to save app' });
     }
   });
 
@@ -1574,17 +1589,76 @@ Rules for Prompt Engineering:
         });
       }
 
-      // OTP verified successfully!
+      // OTP verified successfully. Issue a short-lived, signed token for one password reset.
+      if (!SUPABASE_SERVICE_KEY || !SUPABASE_REST_URL) {
+        return res.status(503).json({ error: 'Supabase password reset service is not configured.' });
+      }
       emailOtpStore.delete(email);
       saveOtpStore(emailOtpStore);
+      const resetPayload = Buffer.from(JSON.stringify({
+        email,
+        purpose: 'password_reset',
+        exp: Math.floor(Date.now() / 1000) + 10 * 60
+      })).toString('base64url');
+      const resetSignature = crypto.createHmac('sha256', SUPABASE_SERVICE_KEY).update(resetPayload).digest('base64url');
+      const resetToken = resetPayload + '.' + resetSignature;
       res.json({
         success: true,
         verified: true,
+        resetToken,
         message: "Email OTP verification safal! Ab aap naya password set kar sakte hain."
       });
     } catch (err: any) {
       console.error("Error verifying email OTP:", err);
       res.status(500).json({ error: "OTP verify nahi ho saka." });
+    }
+  });
+
+  // Reset a Supabase Auth password after the email OTP has been verified.
+  app.post('/api/reset-password', express.json(), async (req, res) => {
+    try {
+      const resetToken = String(req.body?.resetToken || '');
+      const newPassword = String(req.body?.newPassword || '');
+      if (newPassword.length < 6) return res.status(400).json({ error: 'Password kam se kam 6 characters ka hona chahiye.' });
+      if (!SUPABASE_SERVICE_KEY || !SUPABASE_REST_URL) return res.status(503).json({ error: 'Supabase password reset service is not configured.' });
+
+      const parts = resetToken.split('.');
+      if (parts.length !== 2) return res.status(401).json({ error: 'Password reset verification expire ho gaya. OTP dobara verify karein.' });
+      const expected = crypto.createHmac('sha256', SUPABASE_SERVICE_KEY).update(parts[0]).digest();
+      const actual = Buffer.from(parts[1], 'base64url');
+      if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
+        return res.status(401).json({ error: 'Invalid password reset verification.' });
+      }
+      const claims = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      if (claims?.purpose !== 'password_reset' || !claims?.email || Number(claims.exp) < Math.floor(Date.now() / 1000)) {
+        return res.status(401).json({ error: 'Password reset verification expire ho gaya. OTP dobara verify karein.' });
+      }
+
+      const usersResponse = await fetch(SUPABASE_REST_URL + '/auth/v1/admin/users?page=1&per_page=1000', {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!usersResponse.ok) throw new Error('Supabase user lookup failed: ' + await usersResponse.text());
+      const usersPayload = await usersResponse.json();
+      const users = Array.isArray(usersPayload) ? usersPayload : usersPayload.users || [];
+      const user = users.find((item: any) => String(item.email || '').toLowerCase() === String(claims.email).toLowerCase());
+      if (!user?.id) return res.status(404).json({ error: 'Is Email ID par Supabase account nahi mila. Pehle Sign Up karein.' });
+
+      const updateResponse = await fetch(SUPABASE_REST_URL + '/auth/v1/admin/users/' + encodeURIComponent(user.id), {
+        method: 'PUT',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password: newPassword }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!updateResponse.ok) throw new Error('Supabase password update failed: ' + await updateResponse.text());
+      return res.json({ success: true, email: claims.email });
+    } catch (error: any) {
+      console.error('Supabase password reset failed:', error);
+      return res.status(500).json({ error: error.message || 'Password reset nahi ho saka.' });
     }
   });
 
@@ -1829,8 +1903,48 @@ Rules for Prompt Engineering:
 
   const utrSubmissionLogs: Array<{ utr: string; amount: number | string; customerName: string; timestamp: string; status: string; vercelStatus: string }> = [];
 
-  // UTR status is handled by the application backend; no  sync.
-  async function recordUtrStatusWithoutCloudSync(_utr: string, _status: string, _extra: any = {}) { return; }
+
+  // Server-only Supabase REST helper. Service-role credentials never reach the browser.
+  async function updateSupabaseUtr(utr: string, status: 'pending' | 'active' | 'approved' | 'rejected', extra: any = {}) {
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
+      console.warn('Supabase payment status storage is not configured.');
+      return false;
+    }
+    try {
+      const normalizedStatus = status === 'approved' ? 'active' : status;
+      const row: Record<string, any> = {
+        utr,
+        status: normalizedStatus,
+        updated_at: new Date().toISOString(),
+      };
+      if (extra.amount !== undefined) row.amount = Number(extra.amount) || 19;
+      if (extra.customerName) row.customer_name = String(extra.customerName);
+      if (extra.customerPhone) row.customer_phone = String(extra.customerPhone);
+      if (extra.submittedAt) row.submitted_at = String(extra.submittedAt);
+      if (status === 'active' || status === 'approved') row.approved_at = new Date().toISOString();
+      if (status === 'rejected') row.rejected_at = new Date().toISOString();
+
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/payment_utrs?on_conflict=utr', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify(row),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) {
+        console.warn('Supabase payment status write failed:', response.status, await response.text());
+        return false;
+      }
+      return true;
+    } catch (error: any) {
+      console.warn('Supabase payment status write note:', error?.message);
+      return false;
+    }
+  }
 
   // Dedicated UTR verification and submission endpoint that forwards to Vercel backend in STRICT PENDING status
   app.post(['/api/verify-utr', '/api/utr/submit'], express.json(), async (req, res) => {
@@ -1869,8 +1983,8 @@ Rules for Prompt Engineering:
         timestamp: new Date().toISOString()
       };
 
-      // 1. Sync to cloud database immediately as pending
-      recordUtrStatusWithoutCloudSync(cleanUtr, initialStatus, {
+      // 1. Sync to Supabase immediately as pending
+      updateSupabaseUtr(cleanUtr, initialStatus, {
         amount: payload.amount,
         customerName: payload.customerName,
         customerPhone: payload.customerPhone,
@@ -1991,20 +2105,35 @@ Rules for Prompt Engineering:
                 record.status = 'active';
                 record.approvedAt = new Date().toISOString();
                 utrRecords.set(cleanUtr, record);
-                recordUtrStatusWithoutCloudSync(cleanUtr, 'active');
+                updateSupabaseUtr(cleanUtr, 'active');
               } else if (data.status === 'rejected') {
                 record.status = 'rejected';
                 record.approvedAt = null;
                 utrRecords.set(cleanUtr, record);
-                recordUtrStatusWithoutCloudSync(cleanUtr, 'rejected');
+                updateSupabaseUtr(cleanUtr, 'rejected');
               }
             }
           }
         } catch (_) {}
       }
 
-      const currentStatus = record ? record.status : 'pending';
-      const isApproved = currentStatus === 'active';
+      let remoteStatus: string | null = null;
+      if (!record && SUPABASE_REST_URL && SUPABASE_SERVICE_KEY) {
+        try {
+          const lookup = await fetch(
+            SUPABASE_REST_URL + '/rest/v1/payment_utrs?utr=eq.' + cleanUtr + '&select=status&limit=1',
+            { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY }, signal: AbortSignal.timeout(4000) }
+          );
+          if (lookup.ok) {
+            const rows = await lookup.json();
+            remoteStatus = Array.isArray(rows) ? rows[0]?.status || null : null;
+          }
+        } catch (error) {
+          console.warn('Supabase UTR status read note:', error);
+        }
+      }
+      const currentStatus = record ? record.status : (remoteStatus || 'pending');
+      const isApproved = currentStatus === 'active' || currentStatus === 'approved';
 
       return res.json({
         success: true,
@@ -2046,8 +2175,8 @@ Rules for Prompt Engineering:
 
       utrRecords.set(cleanUtr, updatedRecord);
 
-      // Update cloud database directly
-      recordUtrStatusWithoutCloudSync(cleanUtr, 'active', {
+      // Update Supabase directly
+      updateSupabaseUtr(cleanUtr, 'active', {
         amount: updatedRecord.amount,
         customerName: updatedRecord.customerName,
         customerPhone: updatedRecord.customerPhone,
@@ -2089,7 +2218,7 @@ Rules for Prompt Engineering:
               <div class="badge">✓ ADMIN APPROVAL CONFIRMED</div>
               <h1>🎉 UTR Verified & Approved!</h1>
               <div class="utr-box">${cleanUtr}</div>
-              <p>The 1-Day Pass for this user has been <strong>ACTIVATED</strong> in cloud database. The user's screen in the app will now automatically unlock via real-time listener.</p>
+              <p>The 1-Day Pass for this user has been <strong>ACTIVATED</strong> in Supabase. The user's screen in the app will now automatically unlock via real-time listener.</p>
               <a href="javascript:window.close()" class="btn">Close Window / Done</a>
             </div>
           </body>
@@ -2102,7 +2231,7 @@ Rules for Prompt Engineering:
         status: 'active',
         utr: cleanUtr,
         approvedAt: updatedRecord.approvedAt,
-        message: `🎉 UTR (${cleanUtr}) has been approved in . 1-Day Pass is now ACTIVE.`
+        message: `🎉 UTR (${cleanUtr}) has been approved in Supabase. 1-Day Pass is now ACTIVE.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2129,8 +2258,8 @@ Rules for Prompt Engineering:
         vercelStatus: 'Rejected by Admin via Telegram'
       });
 
-      // Update cloud database directly as rejected
-      recordUtrStatusWithoutCloudSync(cleanUtr, 'rejected', {
+      // Update Supabase directly as rejected
+      updateSupabaseUtr(cleanUtr, 'rejected', {
         amount: existing?.amount || 19,
         customerName: existing?.customerName || 'Chand Babu',
         customerPhone: existing?.customerPhone || '919876543210',
@@ -2171,7 +2300,7 @@ Rules for Prompt Engineering:
               <div class="badge">✕ ADMIN REJECTION CONFIRMED</div>
               <h1>❌ UTR Rejected</h1>
               <div class="utr-box">${cleanUtr}</div>
-              <p>The transaction has been <strong>REJECTED</strong> in . The user's screen in the app will now be prompted to enter a valid UTR.</p>
+              <p>The transaction has been <strong>REJECTED</strong> in Supabase. The user's screen in the app will now be prompted to enter a valid UTR.</p>
               <a href="javascript:window.close()" class="btn">Close Window / Done</a>
             </div>
           </body>
@@ -2183,21 +2312,129 @@ Rules for Prompt Engineering:
         success: true,
         status: 'rejected',
         utr: cleanUtr,
-        message: `❌ UTR (${cleanUtr}) has been rejected by admin in .`
+        message: `❌ UTR (${cleanUtr}) has been rejected by admin in Supabase.`
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }
   });
 
-  // UTR Submission history log endpoint
-  app.get('/api/utr/history', (req, res) => {
-    return res.json({
-      success: true,
-      recordsCount: utrRecords.size,
-      recentSubmissions: utrSubmissionLogs.slice(0, 30)
-    });
-  });
+  // Public status-only lookup for a submitted UTR. Writes remain service-role-only.
+  // --- Persistent Supabase Database for Published Apps ---
+  async function getPublishedAppFromCloud(id: string): Promise<any | null> {
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return null;
+    try {
+      const url = SUPABASE_REST_URL + '/rest/v1/published_apps?id=eq.' + encodeURIComponent(id) + '&select=*&limit=1';
+      const response = await fetch(url, {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return null;
+      const rows = await response.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      return row ? {
+        id: row.id, slug: row.slug, title: row.title, description: row.description,
+        author: row.author, code: row.code, status: row.status,
+        publishedAt: row.published_at || row.updated_at
+      } : null;
+    } catch (error) {
+      console.error('Supabase published app fetch error:', error);
+      return null;
+    }
+  }
+
+  async function savePublishedAppToCloud(appData: any): Promise<boolean> {
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return false;
+    try {
+      const row = {
+        id: appData.id || '',
+        slug: appData.slug || appData.id || '',
+        title: appData.title || 'Untitled App',
+        description: appData.description || '',
+        author: appData.author || '',
+        code: appData.code || '',
+        status: appData.status || 'Ready',
+        published_at: appData.publishedAt || new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/published_apps?on_conflict=id', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(row),
+        signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) console.error('Supabase published app save failed:', response.status, await response.text());
+      return response.ok;
+    } catch (error) {
+      console.error('Supabase published app save error:', error);
+      return false;
+    }
+  }
+
+  async function listPublishedAppsFromCloud(): Promise<any[]> {
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return [];
+    try {
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/published_apps?select=*&order=published_at.desc&limit=100', {
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      return (Array.isArray(rows) ? rows : []).map((row: any) => ({
+        id: row.id, slug: row.slug, title: row.title, description: row.description,
+        author: row.author, code: row.code, status: row.status,
+        publishedAt: row.published_at || row.updated_at
+      }));
+    } catch (error) {
+      console.error('Supabase published app list error:', error);
+      return [];
+    }
+  }
+
+  async function deletePublishedAppFromCloud(id: string): Promise<boolean> {
+    if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) return false;
+    try {
+      const response = await fetch(SUPABASE_REST_URL + '/rest/v1/published_apps?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + SUPABASE_SERVICE_KEY },
+        signal: AbortSignal.timeout(5000)
+      });
+      return response.ok;
+    } catch (error) {
+      console.error('Supabase published app delete error:', error);
+      return false;
+    }
+  }
+
+  const PUBLISHED_FILE = path.join(process.cwd(), 'published_apps.json');
+  let memoryPublishedCache: any[] = [];
+  try {
+    if (fs.existsSync(PUBLISHED_FILE)) {
+      const data = fs.readFileSync(PUBLISHED_FILE, 'utf8');
+      memoryPublishedCache = JSON.parse(data) || [];
+    }
+  } catch (e) {
+    console.error('Init published cache error:', e);
+  }
+
+  // Auto-sync with Supabase on boot
+  listPublishedAppsFromCloud().then(cloudApps => {
+    if (Array.isArray(cloudApps) && cloudApps.length > 0) {
+      const map = new Map<string, any>();
+      memoryPublishedCache.forEach(a => map.set(a.id, a));
+      cloudApps.forEach(a => map.set(a.id, a));
+      memoryPublishedCache = Array.from(map.values());
+      try {
+        fs.writeFileSync(PUBLISHED_FILE, JSON.stringify(memoryPublishedCache, null, 2), 'utf8');
+      } catch (e) {}
+      console.log(`Synced ${cloudApps.length} published apps from Supabase.`);
+    }
+  }).catch(e => console.error('Cloud sync on boot error:', e));
 
   // Helper to read published apps
   const readPublishedApps = (): any[] => {
