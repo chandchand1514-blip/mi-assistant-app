@@ -188,75 +188,7 @@ async function startServer() {
 
       const apiKey = (req.headers['x-custom-api-key'] as string) || process.env.GEMINI_API_KEY;
       if (!apiKey) {
-            return res.status(503).json({ error: 'HYDROGEN_QUOTA_AND_FALLBACK_UNAVAILABLE', text: 'Hydrogen ka free quota khatm hai aur fallback Gemini key configure nahi hai.' });
-          }
-          try {
-            const fallbackAI = new GoogleGenAI({ apiKey });
-            const fallback = await fallbackAI.models.generateContent({
-              model: 'gemini-3.8-flash',
-              contents: [{ role: 'user', parts: [{ text: conversation }] }],
-              config: { systemInstruction }
-            });
-            return res.json({
-              text: fallback.text || 'Fallback model se response nahi mila. Dobara try karein.',
-              activeModel: 'gemini-3.8-flash',
-              fallbackOccurred: true,
-              fallbackReason: reason
-            });
-          } catch (fallbackError: any) {
-            console.error('[Hydrogen fallback] Existing Gemini model also failed:', fallbackError?.message || fallbackError);
-            return res.status(503).json({ error: 'AI_FALLBACK_UNAVAILABLE', text: 'Hydrogen quota khatm hai aur fallback model abhi available nahi hai.' });
-          }
-        };
-
-        if (!hydrogenKey) {
-          return fallbackToExistingGemini('Hydrogen API key is not configured');
-        }
-
-        try {
-          const hydrogenResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': hydrogenKey,
-              'Api-Revision': '2026-05-20'
-            },
-            body: JSON.stringify({
-              model: 'gemini-4-hydrogen',
-              input: conversation,
-              system_instruction: systemInstruction,
-              store: false
-            }),
-            signal: AbortSignal.timeout(90000)
-          });
-          const hydrogenData: any = await hydrogenResponse.json().catch(() => ({}));
-          if (!hydrogenResponse.ok) {
-            const providerError = String(hydrogenData?.error?.message || hydrogenData?.error?.code || '');
-            const quotaError = hydrogenResponse.status === 429 ||
-              /quota|resource_exhausted|too_many_requests|rate.?limit|daily.?limit|requests per day/i.test(providerError);
-            if (quotaError) {
-              console.warn('[Hydrogen] Free quota exhausted; switching to Gemini 3.8 Flash.');
-              return await fallbackToExistingGemini(providerError || 'Hydrogen free quota exhausted');
-            }
-            console.error('[Hydrogen] API request failed:', hydrogenResponse.status, providerError);
-            return res.status(hydrogenResponse.status).json({
-              error: 'HYDROGEN_API_ERROR',
-              text: providerError || 'Gemini 4 Hydrogen request failed.'
-            });
-          }
-          const hydrogenText = String(hydrogenData?.output_text || '');
-          if (!hydrogenText.trim()) {
-            return res.status(502).json({ error: 'HYDROGEN_EMPTY_RESPONSE', text: 'Gemini 4 Hydrogen ne khaali response diya. Dobara try karein.' });
-          }
-          return res.json({
-            text: hydrogenText,
-            activeModel: 'gemini-4-hydrogen',
-            fallbackOccurred: false
-          });
-        } catch (hydrogenError: any) {
-          console.error('[Hydrogen] Request failed:', hydrogenError?.message || hydrogenError);
-          return res.status(502).json({ error: 'HYDROGEN_CONNECTION_ERROR', text: 'Gemini 4 Hydrogen se connection nahi ho saka. Dobara try karein.' });
-        }
+        return res.status(500).json({ error: 'GEMINI_API_KEY is not set' });
       }
 
       if (!apiKey) {
