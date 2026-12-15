@@ -3269,9 +3269,29 @@ Showing lines 1 to 200
   const [editText, setEditText] = useState('');
   const [messageMenuId, setMessageMenuId] = useState<string | null>(null);
 
-  const handleCopyMessage = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setMessageMenuId(null);
+  const handleCopyMessage = async (text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (!copied) throw new Error('Clipboard copy failed');
+      }
+      setMessageMenuId(null);
+      setChatToast("✓ Copied to Clipboard!");
+      setTimeout(() => setChatToast(null), 2500);
+    } catch (error) {
+      console.error('Copy message failed:', error);
+      setChatToast("Copy nahi ho saka. Dobara try karein.");
+      setTimeout(() => setChatToast(null), 2500);
+    }
   };
 
   const handleEditAndResend = (msgId: string, newText: string) => {
@@ -6075,14 +6095,14 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
                 {/* Message Bubble Container */}
                 <div
-                  onTouchStart={(e) => { if (msg.role === 'user' && editingMessageId !== msg.id) startMessageLongPress(msg.id, e); }}
-                  onTouchEnd={msg.role === 'user' ? cancelMessageLongPress : undefined}
-                  onTouchMove={msg.role === 'user' ? handleMessageTouchMove : undefined}
-                  onMouseDown={(e) => { if (msg.role === 'user' && editingMessageId !== msg.id) startMessageLongPress(msg.id, e); }}
-                  onMouseUp={msg.role === 'user' ? cancelMessageLongPress : undefined}
-                  onMouseLeave={msg.role === 'user' ? cancelMessageLongPress : undefined}
+                  onTouchStart={(e) => { if (editingMessageId !== msg.id) startMessageLongPress(msg.id, e); }}
+                  onTouchEnd={cancelMessageLongPress}
+                  onTouchMove={handleMessageTouchMove}
+                  onMouseDown={(e) => { if (editingMessageId !== msg.id) startMessageLongPress(msg.id, e); }}
+                  onMouseUp={cancelMessageLongPress}
+                  onMouseLeave={cancelMessageLongPress}
                   onContextMenu={(e) => {
-                    if (msg.role === 'user' && editingMessageId !== msg.id) {
+                    if (editingMessageId !== msg.id) {
                       e.preventDefault();
                       setMessageMenuId(msg.id);
                     }
@@ -6098,7 +6118,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       ? 'max-w-[88%] sm:max-w-[82%] flex flex-col items-end gap-1.5 cursor-pointer select-none'
                       : 'max-w-[96%] sm:max-w-[92%] bg-transparent text-slate-200 border-none shadow-none px-0 py-0.5 text-[13.5px] sm:text-[14px]'
                   }`}
-                  title={msg.role === 'user' ? "Dabakar rakhein options ke liye / Hold for options" : undefined}
+                  title="Dabakar rakhein options ke liye / Hold for options"
                 >
                   {msg.role === 'user' ? (
                     <div className="w-full flex flex-col items-end gap-2 relative">
@@ -6435,6 +6455,25 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                     </div>
                   )}
 
+                  {msg.role === 'ai' && messageMenuId === msg.id && editingMessageId !== msg.id && (
+                    <div
+                      className="absolute bottom-full mb-2 bg-[#12131a] border border-slate-700/80 rounded-xl shadow-2xl p-1 z-40 w-[150px] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 popup-action-menu left-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleCopyMessage(msg.content);
+                        }}
+                        className="w-full px-2.5 py-2 text-left rounded-lg hover:bg-indigo-600/30 text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                      >
+                        <Copy className="w-4 h-4 text-indigo-400" />
+                        <span>Copy Reply</span>
+                      </button>
+                    </div>
+                  )}
+
                   {/* Unified popup menu rendered absolutely inside relative bubble container (ONLY for user messages) */}
                   {msg.role === 'user' && messageMenuId === msg.id && editingMessageId !== msg.id && (
                     <div 
@@ -6445,9 +6484,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleCopyMessage(msg.content);
-                          setChatToast("✓ Copied to Clipboard!");
-                          setTimeout(() => setChatToast(null), 2500);
+                          void handleCopyMessage(msg.content);
                         }}
                         className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-indigo-600/30 text-white text-[11px] font-semibold flex items-center gap-2 transition-all cursor-pointer active:scale-95"
                       >
