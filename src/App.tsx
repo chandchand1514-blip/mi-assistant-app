@@ -780,6 +780,13 @@ export default function App() {
     }
     return saved;
   });
+  const [hydrogenUsageToday, setHydrogenUsageToday] = useState<number>(() => {
+    try {
+      const today = new Date().toLocaleDateString('en-CA');
+      const saved = JSON.parse(localStorage.getItem('hydrogen_usage_today') || '{}');
+      return saved.date === today && Number.isFinite(saved.count) ? saved.count : 0;
+    } catch { return 0; }
+  });
   const [appLanguage, setAppLanguage] = useState<string>(() => {
     try { return localStorage.getItem('app_language') || 'Hindi'; } catch { return 'Hindi'; }
   });
@@ -4959,6 +4966,16 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       while (attempts < maxAttempts) {
         attempts++;
         try {
+          if (effectiveModel === 'gemini-4-hydrogen') {
+            const today = new Date().toLocaleDateString('en-CA');
+            let nextCount = 1;
+            try {
+              const saved = JSON.parse(localStorage.getItem('hydrogen_usage_today') || '{}');
+              nextCount = saved.date === today && Number.isFinite(saved.count) ? saved.count + 1 : 1;
+            } catch { nextCount = 1; }
+            localStorage.setItem('hydrogen_usage_today', JSON.stringify({ date: today, count: nextCount }));
+            setHydrogenUsageToday(nextCount);
+          }
           response = await fetch('/api/chat', {
             method: 'POST',
             headers: {
@@ -5854,10 +5871,15 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                         ))}
                       </div>
 
+                      {selectedModel === 'gemini-4-hydrogen' && (
+                        <div className="px-1.5 pt-1 text-[8px] text-cyan-300 font-semibold">
+                          Hydrogen requests sent today on this device: {hydrogenUsageToday}
+                        </div>
+                      )}
                       {/* Continuous Auto-Failover Indicator */}
                       <div className="pt-1 mt-0.5 border-t border-white/10 px-1.5 pb-0.5 flex items-center gap-1 text-[8px] text-emerald-400 font-medium leading-tight">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
-                        <span>Auto-Failover Active</span>
+                        <span>Auto-Failover Active · Provider quota may differ</span>
                       </div>
                     </motion.div>
                   </>
