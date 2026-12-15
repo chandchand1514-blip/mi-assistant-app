@@ -5019,6 +5019,19 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
               setIsLoading(false);
               return;
             }
+            if (errData.error === 'HYDROGEN_ACCOUNT_DAILY_LIMIT') {
+              if (errData.hydrogenUsage) setHydrogenUsageToday(Number(errData.hydrogenUsage.used) || 20);
+              updateSessionMessages(activeSessionId, [
+                ...newMessages,
+                {
+                  id: Date.now().toString() + Math.random().toString(36).substring(2, 6),
+                  role: 'ai',
+                  content: 'Aaj is account ki 20 Hydrogen requests poori ho gayi hain. India time ke raat 12 baje aapki limit reset ho jayegi.'
+                }
+              ]);
+              setIsLoading(false);
+              return;
+            }
             if (response.status === 429 || errData.error === 'RATE_LIMIT_EXCEEDED' || (errData.message && errData.message.toLowerCase().includes('quota'))) {
               updateSessionMessages(activeSessionId, [
                 ...newMessages,
