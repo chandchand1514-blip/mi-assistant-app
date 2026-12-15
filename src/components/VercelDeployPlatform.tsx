@@ -1537,7 +1537,7 @@ export const VercelDeployPlatform: React.FC<VercelDeployPlatformProps> = ({
                   </div>
                   <div className="flex justify-between py-1.5 border-b border-neutral-900">
                     <span className="text-neutral-500">Database & Metadata:</span>
-                    <span className="font-mono text-white">Cloud Firestore & JSON Persistent Store</span>
+                    <span className="font-mono text-white">Supabase Cloud Database</span>
                   </div>
                   <div className="flex justify-between py-1.5">
                     <span className="text-neutral-500">Reverse Proxy & CDN:</span>

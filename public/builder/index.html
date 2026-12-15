@@ -106,6 +106,7 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
 .validation-toast-message{min-width:0}
 #appCategory.invalid-field{border-color:#f87171!important;box-shadow:0 0 0 3px rgba(248,113,113,.12)}
 @media(max-width:420px){.validation-toast{font-size:12px;padding:9px 12px;gap:8px;border-radius:10px}}
+
 /* Compact premium mobile UI — smaller cards, controls and typography */
 @media(max-width:600px){
   body{padding:7px!important;font-size:12px!important}
@@ -160,7 +161,8 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
   .premium-modal{padding:15px!important;border-radius:14px!important}
 }
 
-
+.splash-editor{grid-column:1/-1;display:block!important;visibility:visible!important;width:100%;margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:15px;background:#081b30}.splash-editor-heading{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}.splash-editor-heading strong{font-size:14px}.splash-editor-heading span{font-size:12px;color:var(--muted)}.splash-phone-preview{position:relative;width:150px;height:270px;margin:0 auto 16px;border:5px solid #29435e;border-radius:24px;overflow:hidden;background:var(--splash-preview-bg,#071a33);box-shadow:0 8px 24px #0005}.splash-preview-image{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);background-position:center;background-repeat:no-repeat;background-size:contain}.splash-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.splash-control label{display:flex;justify-content:space-between;gap:8px}.splash-control output{color:#8ff4d5;font-weight:700}.splash-control input[type=range]{padding:0;min-height:24px;accent-color:#20c997}.splash-editor>.btn{margin-top:12px}@media(max-width:520px){.splash-control-grid{grid-template-columns:1fr}}
+.splash-bg-tools{display:grid;gap:11px;margin-top:12px}.splash-bg-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.splash-bg-actions .btn{margin:0;min-height:43px;padding:10px;font-size:13px}.splash-bg-color{padding:11px;border:1px solid #31516f;border-radius:13px;background:linear-gradient(155deg,#102b46,#091d32)}.splash-bg-color>label{margin:0 0 8px;font-size:13px}.splash-bg-color .color-editor{padding:8px}.splash-bg-color .color-chip{width:38px;height:38px}.splash-bg-color .color-hex{min-height:34px}@media(max-width:420px){.splash-bg-actions{grid-template-columns:1fr}}
 </style></head>
 <body><div id="validationToast" class="validation-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="validation-toast-icon" aria-hidden="true">!</span><span class="validation-toast-message" id="validationToastMessage">Please check the required field.</span></div><main class="wrap">
 <header class="hero"><div class="hero-top"><div class="language-control notranslate" translate="no"><span aria-hidden="true">🌐</span><label class="language-label" for="pageLanguage">भाषा / Language</label><select id="pageLanguage" aria-label="Choose language"><option value="hi">हिन्दी</option><option value="hinglish" selected>Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="or">ଓଡ଼ିଆ</option><option value="as">অসমীয়া</option><option value="ur">اردو</option><option value="sa">संस्कृतम्</option><option value="kok">कोंकणी</option><option value="mni">মৈতৈলোন্</option><option value="ne">नेपाली</option><option value="ks">कॉशुर</option><option value="sd">سنڌي</option><option value="doi">डोगरी</option><option value="brx">बड़ो</option><option value="sat">संताली</option></select></div></div><h1>My App Builder</h1><p>Apni website ko Android app mein badlein. App identity, icon, splash screen, navigation, native permissions aur build options ek jagah set karein.</p><div id="google_translate_element" aria-hidden="true"></div></header>
@@ -182,9 +184,27 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
 </div><div class="wizard-nav"><span></span><button type="button" class="btn wizard-next" data-next="2">Save &amp; Next →</button></div></section>
 <section class="panel wizard-step" data-step="2"><h2>2. App icon, splash screen aur rang</h2><p class="section-note">App install hone par icon aur app khulte waqt splash screen dikhegi.</p><div class="grid">
 <div class="field"><label class="field-label">App Logo / Icon</label><label class="upload-card" for="appIconFile"><span class="upload-symbol">▧</span><span class="upload-copy"><strong>Gallery se photo chunein</strong><small>Square image · 512×512 recommended</small></span><span class="upload-action">Choose file</span></label><input id="appIconFile" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp"><img id="appIconPreview" class="preview" alt="App icon preview"><div class="hint">PNG, JPG ya WebP · Maximum 4 MB</div></div><div class="field"><label class="field-label">Splash Screen Image</label><label class="upload-card" for="splashImageFile"><span class="upload-symbol">▧</span><span class="upload-copy"><strong>Gallery se photo chunein</strong><small>App khulte waqt dikhne wali image</small></span><span class="upload-action">Choose file</span></label><input id="splashImageFile" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp"><img id="splashImagePreview" class="preview" alt="Splash screen preview"><div class="hint">PNG, JPG ya WebP · Maximum 4 MB</div></div>
+<div class="splash-editor field full" id="splashEditor">
+  <div class="splash-editor-heading"><strong>Special Screen — Image &amp; Position Editor</strong><span>Phone screen</span></div>
+  <div class="splash-phone-preview" id="splashPhonePreview"><div class="splash-preview-image" id="splashPreviewImage"></div></div>
+  <div class="splash-control-grid">
+    <div class="splash-control"><label for="splashImageSize">Image size <output id="splashImageSizeValue">70%</output></label><input id="splashImageSize" type="range" min="10" max="100" value="70"></div>
+    <div class="splash-control"><label for="splashImageX">Left / Right <output id="splashImageXValue">0%</output></label><input id="splashImageX" type="range" min="-50" max="50" value="0"></div>
+    <div class="splash-control"><label for="splashImageY">Up / Down <output id="splashImageYValue">0%</output></label><input id="splashImageY" type="range" min="-50" max="50" value="0"></div>
+    <div class="splash-control"><label for="splashImageFit">Fit mode</label><select id="splashImageFit"><option value="contain">Contain</option><option value="cover">Cover</option><option value="fill">Fill</option></select></div>
+  </div>
+  <button type="button" class="btn secondary" id="resetSplashPosition">↺ Reset image position</button><div class="splash-bg-tools">
+  <div class="splash-bg-actions">
+    <button type="button" class="btn secondary" id="removeSplashBackground">Background Remove</button>
+    <button type="button" class="btn secondary" id="restoreSplashBackground">Restore Original</button>
+  </div>
+  <div class="color-setting-card splash-bg-color"><label>Background Colour</label><div class="color-editor" data-color-editor="splashColor"><button type="button" class="color-chip" aria-label="Splash background colour choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Background shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="Background colour HEX" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="splashColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div></div>
+</div>
+  <div class="hint">Plain ya ek-jaise rang ke background par best result. Alag-alag rang wale background poori tarah remove nahi ho sakte.</div>
+  <div class="hint">Preview approximate hai. Final placement APK build ke waqt native screen par apply hogi.</div>
+</div>
 
 <div class="field color-setting-card"><label>App theme color</label><div class="color-editor" data-color-editor="themeColor"><button type="button" class="color-chip" aria-label="App theme color choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Theme shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="App theme HEX color" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="themeColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div><div class="hint">App ke primary rang ke saath top status bar bhi isi rang ko follow karegi.</div><div class="field-inline-system"><label for="statusBarMode">Top status bar</label><select id="statusBarMode"><option value="match" selected>Match app theme</option><option value="custom">Custom colour</option></select><input id="statusBarColor" type="color" value="#071a33" aria-label="Top status bar custom colour"></div></div>
-<div class="field color-setting-card"><label>Splash background</label><div class="color-editor" data-color-editor="splashColor"><button type="button" class="color-chip" aria-label="Splash background color choose karein"></button><div class="color-editor-main"><div class="color-editor-top"><strong>Splash shade</strong><span class="hint">HEX code</span></div><input class="color-hex" aria-label="Splash HEX color" value="#071A33" maxlength="7" spellcheck="false"><div class="color-swatches"></div></div><input id="splashColor" class="color-native-source" type="color" value="#071a33" tabindex="-1" aria-hidden="true"></div><div class="hint">App open hote waqt splash screen ka background rang.</div><div class="field-inline-system"><label for="navigationBarMode">Bottom navigation bar</label><select id="navigationBarMode"><option value="match" selected>Match splash background</option><option value="custom">Custom colour</option></select><input id="navigationBarColor" type="color" value="#071a33" aria-label="Bottom navigation bar custom colour"></div></div>
 <div class="field"><label>Splash screen duration</label><select id="splashDuration"><option value="1500">1.5 seconds</option><option value="2500" selected>2.5 seconds</option><option value="3000">3 seconds</option><option value="4000">4 seconds</option></select></div>
 <div class="field"><label>Status bar icons</label><select id="statusBar"><option value="dark">Dark icons</option><option value="light" selected>Light icons</option></select></div>
 
@@ -226,6 +246,16 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
 <script>
 const $=id=>document.getElementById(id);
 function previewImage(inputId,previewId){$(inputId).addEventListener('change',()=>{const f=$(inputId).files[0],img=$(previewId);if(!f){img.style.display='none';return}if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>4*1024*1024){alert('PNG, JPG ya WebP image chunein. Maximum size 4 MB hai.');$(inputId).value='';img.style.display='none';return}img.src=URL.createObjectURL(f);img.style.display='block'})}
+function updateSplashPreview(){
+ const size=Number($('splashImageSize').value),x=Number($('splashImageX').value),y=Number($('splashImageY').value),fit=$('splashImageFit').value;
+ $('splashImageSizeValue').textContent=size+'%';$('splashImageXValue').textContent=x+'%';$('splashImageYValue').textContent=y+'%';
+ const box=$('splashPreviewImage');box.style.width=size+'%';box.style.height=size+'%';box.style.left=(50+x/2)+'%';box.style.top=(50+y/2)+'%';box.style.backgroundSize=fit==='fill'?'100% 100%':fit;
+ const src=$('splashImagePreview').src;box.style.backgroundImage=src&&$('splashImagePreview').style.display!=='none'?'url("'+src+'")':'none';
+ $('splashPhonePreview').style.backgroundColor=$('splashColor').value;
+}
+['splashImageSize','splashImageX','splashImageY','splashImageFit','splashColor'].forEach(id=>$(id).addEventListener('input',updateSplashPreview));
+$('resetSplashPosition').addEventListener('click',()=>{$('splashImageSize').value=70;$('splashImageX').value=0;$('splashImageY').value=0;$('splashImageFit').value='contain';$('splashImageFit').dispatchEvent(new Event('change',{bubbles:true}));updateSplashPreview()});
+$('splashImageFile').addEventListener('change',updateSplashPreview);
 previewImage('appIconFile','appIconPreview');previewImage('splashImageFile','splashImagePreview');
 ['appIconFile','splashImageFile'].forEach(id=>{const input=$(id);input.addEventListener('change',()=>{const strong=document.querySelector('label[for="'+id+'"] strong');if(strong&&input.files[0])strong.textContent=input.files[0].name;});});
 /* Premium in-page dropdowns replace Android/browser native select popups. */
@@ -272,7 +302,7 @@ function enhanceColorEditors(){
 }
 enhanceColorEditors();
 function syncPairedColorControls(){
- const pairs=[{mode:'statusBarMode',picker:'statusBarColor',source:'themeColor'},{mode:'navigationBarMode',picker:'navigationBarColor',source:'splashColor'}];
+ const pairs=[{mode:'statusBarMode',picker:'statusBarColor',source:'themeColor'}];
  pairs.forEach(({mode,picker,source})=>{
   const select=$(mode),color=$(picker),main=$(source);if(!select||!color||!main)return;
   const wrapper=color.parentElement;
@@ -292,7 +322,48 @@ function syncPairedColorControls(){
  });
 }
 syncPairedColorControls();
-async function uploadImage(inputId){const f=$(inputId).files[0];if(!f)return '';const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});const r=await fetch('/api/builder/upload-image',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify({fileName:f.name,mimeType:f.type,data})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Image upload nahi ho saki');return d.url}
+
+let processedSplashFile=null, originalSplashPreviewSrc='';
+$('splashImageFile').addEventListener('change',()=>{processedSplashFile=null;originalSplashPreviewSrc=$('splashImagePreview').src||'';});
+$('removeSplashBackground').addEventListener('click',async()=>{
+ const button=$('removeSplashBackground'),preview=$('splashImagePreview');
+ if(!preview.src||preview.style.display==='none'){alert('Pehle Splash Image upload karein.');return;}
+ button.disabled=true;button.textContent='Removing…';
+ try{
+  const img=new Image();img.crossOrigin='anonymous';img.src=preview.src;
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Image load nahi hui. Original image dobara upload karein.'));});
+  const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const frame=ctx.getImageData(0,0,canvas.width,canvas.height),px=frame.data,w=canvas.width,h=canvas.height,total=w*h;
+  const visited=new Uint8Array(total),queue=new Int32Array(total);let head=0,tail=0;
+  const seeds=[0,w-1,(h-1)*w,h*w-1],threshold=58,thresholdSq=threshold*threshold;
+  for(const seed of seeds){if(visited[seed])continue;const si=seed*4,sr=px[si],sg=px[si+1],sb=px[si+2];if(px[si+3]===0)continue;
+   head=0;tail=0;queue[tail++]=seed;visited[seed]=1;
+   while(head<tail){const index=queue[head++],p=index*4,dr=px[p]-sr,dg=px[p+1]-sg,db=px[p+2]-sb;
+    if(dr*dr+dg*dg+db*db>thresholdSq)continue;
+    px[p+3]=0;const x=index%w,y=(index/w)|0;
+    const add=n=>{if(n>=0&&n<total&&!visited[n]){const q=n*4,rr=px[q]-sr,gg=px[q+1]-sg,bb=px[q+2]-sb;if(rr*rr+gg*gg+bb*bb<=thresholdSq){visited[n]=1;queue[tail++]=n;}}};
+    if(x>0)add(index-1);if(x<w-1)add(index+1);if(y>0)add(index-w);if(y<h-1)add(index+w);
+   }
+  }
+  ctx.putImageData(frame,0,0);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('Transparent PNG create nahi ho saki.');
+  processedSplashFile=new File([blob],'splash-background-removed.png',{type:'image/png'});
+  preview.src=URL.createObjectURL(blob);preview.style.display='block';updateSplashPreview();
+  button.textContent='Background Removed ✓';
+ }catch(error){alert('Background remove nahi hua: '+error.message);button.textContent='Background Remove';}
+ finally{button.disabled=false;}
+});
+$('restoreSplashBackground').addEventListener('click',()=>{
+ processedSplashFile=null;
+ const file=$('splashImageFile').files[0];
+ const src=file?URL.createObjectURL(file):originalSplashPreviewSrc;
+ if(src){$('splashImagePreview').src=src;$('splashImagePreview').style.display='block';}
+ $('removeSplashBackground').textContent='Background Remove';updateSplashPreview();
+});
+async function uploadImage(inputId){const f=inputId==='splashImageFile'?(processedSplashFile||$(inputId).files[0]):$(inputId).files[0];if(!f)return '';const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f)});const r=await fetch('/api/builder/upload-image',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify({fileName:f.name,mimeType:f.type,data})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Image upload nahi ho saki');return d.url}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function downloadLatestApk(){const b=$('latestApkBtn'),h=$('latestApkHint');b.disabled=true;b.textContent='APK dhoondh rahe hain…';h.textContent='GitHub Releases check ho rahe hain…';try{const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Release list load nahi hui');const releases=await r.json();const release=releases.find(x=>(x.assets||[]).some(a=>a.name.toLowerCase().endsWith('.apk')));const apk=release&&(release.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));if(!apk){h.textContent='Abhi APK available nahi hai. Pehle Android Build successful hona zaroori hai.';return;}h.textContent='APK mil gaya: '+apk.name;window.location.href=apk.browser_download_url;}catch(e){h.textContent='Download link load nahi hua: '+e.message;}finally{b.disabled=false;b.textContent='⬇ Download Latest APK';}}
 let pendingDelete={id:null,button:null};
@@ -310,59 +381,129 @@ $('confirmDeleteBtn').addEventListener('click',async()=>{
   const {id,button}=pendingDelete;if(!id||!button)return;
   const confirmButton=$('confirmDeleteBtn');confirmButton.disabled=true;confirmButton.textContent='Deleting…';button.disabled=true;
   try{
-    const r=await fetch('/api/builder/delete-app/'+encodeURIComponent(id),{method:'DELETE',headers:builderHeaders()});
+    const r=await fetch('/delete-app/'+encodeURIComponent(id),{method:'DELETE',headers:builderHeaders()});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.success)throw Error(d.error||'Delete nahi ho saka');
     closeDeleteModal();await fetchApps();
   }catch(e){$('deleteModalText').textContent=e.message;button.disabled=false;}
   finally{confirmButton.disabled=false;confirmButton.textContent='Delete permanently';}
 });
-function setMainPage(page){$('buildForm').hidden=page!=='builder';$('savedAppsPage').hidden=page!=='apps';$('appDetailsPage').hidden=page!=='details';$('openBuilderPage').classList.toggle('active',page==='builder');$('openSavedAppsPage').classList.toggle('active',page==='apps');window.scrollTo({top:0,behavior:'smooth'});}
+function setMainPage(page){const build=document.getElementById('buildForm'),apps=document.getElementById('savedAppsPage'),details=document.getElementById('appDetailsPage');for(const [el,visible] of [[build,page==='builder'],[apps,page==='apps'],[details,page==='details']]){if(!el)continue;el.hidden=!visible;el.removeAttribute('aria-hidden');el.style.cssText+=(el.style.cssText?' ':'')+'display:'+(visible?'block':'none')+' !important;';if(!visible)el.setAttribute('aria-hidden','true');}const b=document.getElementById('openBuilderPage'),a=document.getElementById('openSavedAppsPage');if(b)b.classList.toggle('active',page==='builder');if(a)a.classList.toggle('active',page==='apps');window.scrollTo(0,0);}
 function showBuilderPage(){setMainPage('builder');}
 function showSavedAppsPage(){setMainPage('apps');}
 $('openBuilderPage')?.addEventListener('click',showBuilderPage);
-$('openSavedAppsPage')?.addEventListener('click',showSavedAppsPage);
+$('openSavedAppsPage')?.addEventListener('click',()=>{showSavedAppsPage();fetchApps();});
 $('appDetailsBack')?.addEventListener('click',showSavedAppsPage);
 $('toggleBuildReview')?.addEventListener('click',()=>{const box=$('buildReview'),btn=$('toggleBuildReview');box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));btn.textContent=box.hidden?'Show Details':'Hide Details';if(!box.hidden)updateBuildReview();});
 let activeDetailsId=null;
-async function openAppDetails(id){try{const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error('Saved app details load nahi hui');const releases=await r.json();const release=releases.find(x=>String(x.builderRecordId||x.id)===String(id));if(!release)throw Error('Saved app nahi mila');const cfg=getReleaseConfig(release.body)||{};activeDetailsId=String(id);const asset=(release.assets||[]).find(x=>x.name.toLowerCase().endsWith('.apk'));$('appDetailsTitle').textContent=cfg.appName||String(release.name||'Saved app').split(' | ')[0];const pretty={appName:'App name',packageName:'Package ID',appUrl:'Website URL',appCategory:'App category',versionName:'Version name',versionCode:'Version code',orientation:'Screen orientation',buildType:'Build type',callbackUrl:'Login callback URL',appLinkUrl:'HTTPS App Link',themeColor:'App theme color',splashColor:'Splash background',splashDuration:'Splash screen duration',statusBar:'Status bar style',statusBarMode:'Top bar background mode',statusBarColor:'Top bar custom colour',navigationBarMode:'Bottom bar background mode',navigationBarColor:'Bottom bar custom colour',sourceRepo:'GitHub source repository',sourceBranch:'Source branch'};const rows=Object.entries(pretty).map(([k,label])=>[label,cfg[k]??'—']);for(const k of checks)rows.push([k,cfg[k]?'Enabled':'Disabled']);rows.push(['GitHub access token',release.builderRecordId?'Encrypted form mein secure save hai; Edit karne par restore hoga.':'Purane build ke liye token saved nahi hai.']);const img=(label,url)=>url&&/^https:\/\//i.test(url)?'<div class="details-image"><span>'+label+'</span><img src="'+esc(url)+'" alt="'+label+'"></div>':'';$('appDetailsContent').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+img('App icon',cfg.appIconUrl)+img('Splash screen image',cfg.splashImageUrl)+'<p class="hint">Security: GitHub access token MongoDB mein encrypted form mein save hota hai aur sirf isi Google account ke Edit action par restore hota hai.</p>';$('appDetailsContent').hidden=true;$('appDetailsEditorAction').hidden=true;$('revealAppDetails').hidden=false;$('revealAppDetails').textContent='Show Details';$('revealAppDetails').setAttribute('aria-expanded','false');$('appDetailsActions').innerHTML=(asset?'<a class="download-link" href="'+esc(asset.browser_download_url)+'" target="_blank" rel="noopener">⬇ Download APK</a>':'<span class="hint">APK unavailable</span>')+'<button type="button" class="delete-btn" id="detailsDelete">Delete</button>';$('detailsDelete').addEventListener('click',()=>{const b=document.querySelector('[data-delete-id="'+CSS.escape(String(id))+'"]');if(b)openDeleteModal(id,b)});$('revealAppDetails').onclick=()=>{const visible=$('appDetailsContent').hidden;$('appDetailsContent').hidden=!visible;$('appDetailsEditorAction').hidden=!visible;$('revealAppDetails').setAttribute('aria-expanded',String(visible));$('revealAppDetails').textContent=visible?'Hide Details':'Show Details';};$('openFullEditor').onclick=()=>{showBuilderPage();editApp(activeDetailsId)};setMainPage('details');}catch(e){alert(e.message)}}
+async function openAppDetails(id){
+  try{
+    const r=await fetch('/api/builder/apps/'+encodeURIComponent(id)+'?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.success||!d.app)throw Error(d.error||'Saved app details load nahi hui');
+    const app=d.app,cfg=app.config||{};
+    activeDetailsId=String(id);
+    let release=null,asset=null;
+    try{
+      const rr=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+      if(rr.ok){
+        const releases=await rr.json();
+        release=Array.isArray(releases)?releases.find(x=>String(x.builderRecordId||x.id)===String(id)):null;
+        asset=(release?.assets||[]).find(x=>String(x.name||'').toLowerCase().endsWith('.apk'))||null;
+      }
+    }catch(e){}
+    $('appDetailsTitle').textContent=cfg.appName||app.appName||'Saved app';
+    const pretty={
+      appName:'App name',packageName:'Package ID',appUrl:'Website URL',appCategory:'App category',
+      versionName:'Version name',versionCode:'Version code',orientation:'Screen orientation',buildType:'Build type',
+      callbackUrl:'Login callback URL',appLinkUrl:'HTTPS App Link',themeColor:'App theme color',
+      splashColor:'Special Screen background colour',splashDuration:'Splash screen duration',
+      splashImageSize:'Special Screen image size (%)',splashImageX:'Special Screen left/right position (%)',
+      splashImageY:'Special Screen up/down position (%)',splashImageFit:'Special Screen fit mode',
+      statusBar:'Status bar icons',statusBarMode:'Top status bar mode',statusBarColor:'Top status bar custom colour',
+      navigationBarMode:'Bottom navigation bar mode',navigationBarColor:'Bottom navigation bar custom colour',
+      sourceRepo:'GitHub source repository',sourceBranch:'Source branch'
+    };
+    const rows=Object.entries(pretty).map(([k,label])=>[label,cfg[k]??'—']);
+    for(const k of checks)rows.push([k,cfg[k]?'Enabled':'Disabled']);
+    rows.push(['Background Remove','Processed transparent splash image is saved as the Splash Screen image when available.']);
+    const img=(label,url)=>url&&/^https:\/\//i.test(url)?'<div class="details-image"><span>'+label+'</span><img src="'+esc(url)+'" alt="'+label+'"></div>':'';
+    $('appDetailsContent').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+
+      img('App icon',cfg.appIconUrl)+img('Special Screen / Splash image',cfg.splashImageUrl)+
+      '<p class="hint">App ki poori configuration Supabase account mein save hai. Edit par wahi saved settings restore hongi.</p>';
+    $('appDetailsContent').hidden=false;
+    $('appDetailsEditorAction').hidden=false;
+    $('revealAppDetails').hidden=true;
+    $('revealAppDetails').textContent='Show Details';
+    $('revealAppDetails').setAttribute('aria-expanded','true');
+    const apkUrl=asset?.browser_download_url||(app.buildId?'https://github.com/chandchand1514-blip/My-App-Builder/releases/download/capacitor-'+encodeURIComponent(app.buildId)+'/app.apk':'');
+    $('appDetailsActions').innerHTML=(apkUrl?'<a class="download-link" href="'+esc(apkUrl)+'" target="_blank" rel="noopener">⬇ Download APK</a>':'<span class="hint">APK abhi available nahi hai.</span>')+
+      '<button type="button" class="delete-btn" id="detailsDelete">Delete</button>';
+    $('detailsDelete').addEventListener('click',()=>{
+      const b=document.querySelector('[data-delete-id="'+CSS.escape(String(id))+'"]');
+      if(b)openDeleteModal(id,b);
+    });
+    $('revealAppDetails').onclick=()=>{
+      const visible=$('appDetailsContent').hidden;
+      $('appDetailsContent').hidden=!visible;
+      $('appDetailsEditorAction').hidden=!visible;
+      $('revealAppDetails').setAttribute('aria-expanded',String(visible));
+      $('revealAppDetails').textContent=visible?'Hide Details':'Show Details';
+    };
+    $('openFullEditor').textContent='Edit App';
+    $('openFullEditor').onclick=()=>editApp(activeDetailsId);
+    setMainPage('details');
+  }catch(e){alert(e.message)}
+}
 function getReleaseConfig(body){
   const match=String(body||'').match(/<!-- MY_APP_BUILDER_CONFIG_START -->([\s\S]*?)<!-- MY_APP_BUILDER_CONFIG_END -->/);
   if(!match)return null;
   try{return JSON.parse(match[1].trim())}catch(e){return null}
 }
-function editApp(id){fetch('/api/builder/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Saved app load nahi hua');return d;}).then(d=>{const cfg=d.app.config||{};const map={appName:'appName',packageName:'packageName',appUrl:'appUrl',appCategory:'appCategory',versionName:'versionName',versionCode:'versionCode',orientation:'orientation',buildType:'buildType',callbackUrl:'callbackUrl',appLinkUrl:'appLinkUrl',themeColor:'themeColor',splashColor:'splashColor',splashDuration:'splashDuration',statusBar:'statusBar',statusBarMode:'statusBarMode',statusBarColor:'statusBarColor',navigationBarMode:'navigationBarMode',navigationBarColor:'navigationBarColor',sourceRepo:'sourceRepo',sourceBranch:'sourceBranch'};Object.entries(map).forEach(([k,v])=>{if($(v)&&cfg[k]!==undefined){$(v).value=(k==='versionCode'?String(Math.max(1,Number(cfg[k])||1)+1):cfg[k]);if($(v).tagName==='SELECT')$(v).dispatchEvent(new Event('change',{bubbles:true}));}});checks.forEach(k=>{if($(k))$(k).checked=cfg[k]===true});editAssetUrls={appIconUrl:cfg.appIconUrl||'',splashImageUrl:cfg.splashImageUrl||''};$('sourceRepoToken').value=d.sourceRepoToken||'';if(editAssetUrls.appIconUrl){$('appIconPreview').src=editAssetUrls.appIconUrl;$('appIconPreview').style.display='block'}if(editAssetUrls.splashImageUrl){$('splashImagePreview').src=editAssetUrls.splashImageUrl;$('splashImagePreview').style.display='block'}updateWizardIdentity();showWizardStep(1);$('buildStatus').textContent='Purani settings load ho gayi hain. Version Code agle update ke liye badha diya gaya hai. Changes karke Build karein.'}).catch(e=>$('buildStatus').textContent=e.message)}
+function editApp(id){setMainPage('builder');const form=document.getElementById('buildForm');if(form){form.hidden=false;form.style.setProperty('display','block','important');}const apps=document.getElementById('savedAppsPage');if(apps){apps.hidden=true;apps.style.setProperty('display','none','important');}const details=document.getElementById('appDetailsPage');if(details){details.hidden=true;details.style.setProperty('display','none','important');}showWizardStep(1);document.getElementById('buildStatus').textContent='Saved app ki saari details load ho rahi hain…';fetch('/api/builder/apps/'+encodeURIComponent(id),{cache:'no-store',headers:builderHeaders()}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Saved app load nahi hua');return d;}).then(d=>{const cfg=d.app.config||{};const map={appName:'appName',packageName:'packageName',appUrl:'appUrl',appCategory:'appCategory',versionName:'versionName',versionCode:'versionCode',orientation:'orientation',buildType:'buildType',callbackUrl:'callbackUrl',appLinkUrl:'appLinkUrl',themeColor:'themeColor',splashColor:'splashColor',splashDuration:'splashDuration',splashImageSize:'splashImageSize',splashImageX:'splashImageX',splashImageY:'splashImageY',splashImageFit:'splashImageFit',statusBar:'statusBar',statusBarMode:'statusBarMode',statusBarColor:'statusBarColor',navigationBarMode:'navigationBarMode',navigationBarColor:'navigationBarColor',sourceRepo:'sourceRepo',sourceBranch:'sourceBranch'};Object.entries(map).forEach(([k,v])=>{if($(v)&&cfg[k]!==undefined){$(v).value=(k==='versionCode'?String(Math.max(1,Number(cfg[k])||1)+1):cfg[k]);$(v).dispatchEvent(new Event($(v).type==='range'?'input':'change',{bubbles:true}));}});const splashDefaults={splashImageSize:'70',splashImageX:'0',splashImageY:'0',splashImageFit:'contain'};Object.entries(splashDefaults).forEach(([k,v])=>{if($(k)&&cfg[k]===undefined){$(k).value=v;$(k).dispatchEvent(new Event($(k).type==='range'?'input':'change',{bubbles:true}));}});checks.forEach(k=>{if($(k))$(k).checked=cfg[k]===true});editAssetUrls={appIconUrl:cfg.appIconUrl||'',splashImageUrl:cfg.splashImageUrl||''};$('sourceRepoToken').value=d.sourceRepoToken||'';if(editAssetUrls.appIconUrl){$('appIconPreview').src=editAssetUrls.appIconUrl;$('appIconPreview').style.display='block'}if(editAssetUrls.splashImageUrl){$('splashImagePreview').src=editAssetUrls.splashImageUrl;$('splashImagePreview').style.display='block';originalSplashPreviewSrc=editAssetUrls.splashImageUrl;processedSplashFile=null;}updateWizardIdentity();updateSplashPreview();showBuilderPage();showWizardStep(1);$('buildStatus').textContent='Purani settings load ho gayi hain. Saari saved details Step 1 se edit karein. Version Code agle update ke liye badha diya gaya hai. Changes karke Build karein.'}).catch(e=>$('buildStatus').textContent=e.message)}
 const builderDeviceId=(()=>{let id=localStorage.getItem('myAppBuilderDeviceId');if(!id){id=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});localStorage.setItem('myAppBuilderDeviceId',id);}return id;})();
 (function captureMiAssistantGoogleSession(){
  try {
   const hash=new URLSearchParams(location.hash.replace(/^#/,''));
   const token=hash.get('mi_token');
-  if(token){sessionStorage.setItem('miAssistantFirebaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
+  if(token){sessionStorage.removeItem('miAssistantFirebaseToken');sessionStorage.setItem('miAssistantSupabaseToken',token);history.replaceState(null,'',location.pathname+location.search);}
  } catch(e) {}
 })();
 function builderHeaders(extra={}) {
- const token=sessionStorage.getItem('miAssistantFirebaseToken')||'';
+ const token=sessionStorage.getItem('miAssistantSupabaseToken')||'';
  return {'X-Builder-Id':builderDeviceId,...(token?{Authorization:'Bearer '+token}:{}),...extra};
 }
 async function fetchApps(){
   try{
-    const r=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});if(!r.ok)throw Error();
-    const releases=await r.json();
-    $('savedAppsList').innerHTML=releases.length?releases.map(x=>{
-      const cfg=getReleaseConfig(x.body);
-      const title=esc(cfg?.appName||String(x.name||'My App').split(' | ')[0]);
-      const icon=cfg?.appIconUrl&&/^https:\/\//i.test(cfg.appIconUrl)
+    // Load account-owned Supabase records first so a GitHub Releases API hiccup
+    // can never make the Saved Apps page look empty.
+    const appResponse=await fetch('/api/builder/apps?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+    const appData=await appResponse.json().catch(()=>[]);
+    if(!appResponse.ok)throw Error(appData.error||'Saved apps account se load nahi ho sake.');
+    const apps=Array.isArray(appData)?appData:[];
+    let releases=[];
+    try{
+      const releaseResponse=await fetch('/api/builder/releases?t='+Date.now(),{cache:'no-store',headers:builderHeaders()});
+      if(releaseResponse.ok){const data=await releaseResponse.json();if(Array.isArray(data))releases=data;}
+    }catch(e){}
+    const releaseById=new Map(releases.map(x=>[String(x.builderRecordId||x.id||''),x]));
+    $('savedAppsList').innerHTML=apps.length?apps.map(app=>{
+      const release=releaseById.get(String(app.id));
+      const cfg=app.config||getReleaseConfig(release?.body)||{};
+      const title=esc(cfg.appName||app.appName||String(release?.name||'My App').split(' | ')[0]);
+      const icon=cfg.appIconUrl&&/^https:\/\//i.test(cfg.appIconUrl)
         ?'<span class="app-logo-wrap"><img class="app-logo" src="'+esc(cfg.appIconUrl)+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="app-logo-fallback" style="display:none">📦</span></span>'
         :'<span class="app-logo-wrap"><span class="app-logo-fallback">📦</span></span>';
-      const asset=(x.assets||[]).find(z=>z.name.toLowerCase().endsWith('.apk'));
-      const id=String(x.builderRecordId||x.id||'');
-      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(x.published_at).toLocaleString()+'</small></span></button><div class="app-actions">'+(asset?'<a target="_blank" rel="noopener" href="'+esc(asset.browser_download_url)+'">⬇ Download APK</a>':'<span class="hint">APK unavailable</span>')+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
-    }).join(''):'<p class="hint">Abhi koi generated app nahi hai.</p>';
+      const asset=(release?.assets||[]).find(z=>String(z.name||'').toLowerCase().endsWith('.apk'));
+      const id=String(app.id||'');
+      const apkUrl=asset?.browser_download_url||'https://github.com/chandchand1514-blip/My-App-Builder/releases/download/capacitor-'+encodeURIComponent(app.buildId)+'/app.apk';
+      return '<div class="app"><button type="button" class="app-main app-open-btn" data-open-id="'+esc(id)+'">'+icon+'<span class="app-title"><b>'+title+'</b><small>'+new Date(app.createdAt||release?.published_at||Date.now()).toLocaleString()+'</small></span></button><div class="app-actions"><a target="_blank" rel="noopener" href="'+esc(apkUrl)+'">⬇ Download APK</a>'+(id?'<button type="button" class="edit-btn" data-edit-id="'+esc(id)+'">Edit</button><button type="button" class="delete-btn" data-delete-id="'+esc(id)+'">Delete</button>':'')+'</div></div>';
+    }).join(''):'<p class="hint">Is email account mein abhi koi saved app nahi mila.</p>';
     $('savedAppsList').querySelectorAll('[data-open-id]').forEach(b=>b.addEventListener('click',()=>openAppDetails(b.dataset.openId)));
-    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>b.addEventListener('click',()=>editApp(b.dataset.editId)));
+    $('savedAppsList').querySelectorAll('[data-edit-id]').forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();const id=b.getAttribute('data-edit-id');if(id)openAppDetails(id);};});
     $('savedAppsList').querySelectorAll('[data-delete-id]').forEach(b=>b.addEventListener('click',()=>openDeleteModal(b.dataset.deleteId,b)));
-    return releases.length;
-  }catch(e){$('savedAppsList').textContent='App list abhi load nahi ho saki.';return 0}
+    return apps.length;
+  }catch(e){$('savedAppsList').textContent=e.message||'App list abhi load nahi ho saki.';return 0}
 }
 const checks=['permCamera','permMicrophone','permLocation','permNotifications','permPhotos','permFiles','permBluetooth','plugCamera','plugGeolocation','plugFilesystem','plugShare','plugDevice','plugNetwork','plugPreferences','plugBrowser','plugLocalNotifications','plugStatusBar','plugSplash','plugHaptics','fullScreen'];
 async function pollBuild(buildId){
@@ -408,13 +549,13 @@ async function buildApp(){
     status.textContent='Package ID sahi format mein likhein, jaise com.company.app';return;
   }
   const buildId='build-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);localStorage.setItem('myAppBuilderLastBuildId',buildId);
-  const payload={buildId,appCategory:$('appCategory').value==='game'?'productivity':$('appCategory').value,sourceRepo:$('sourceRepo').value.trim(),sourceBranch:$('sourceBranch').value.trim()||'main',sourceRepoToken:$('sourceRepoToken').value.trim(),callbackUrl:$("callbackUrl").value.trim(),appLinkUrl:$("appLinkUrl").value.trim(),appName:$('appName').value.trim(),appUrl:$('appUrl').value.trim(),packageName:pkg.toLowerCase(),versionName:$('versionName').value.trim()||'1.0.0',versionCode:Number($('versionCode').value)||1,orientation:$('orientation').value,buildType:$('buildType').value,appIconUrl:editAssetUrls.appIconUrl||'',splashImageUrl:editAssetUrls.splashImageUrl||'',themeColor:$('themeColor').value,splashColor:$('splashColor').value,splashDuration:Number($('splashDuration').value),statusBar:$('statusBar').value,statusBarMode:$('statusBarMode').value,statusBarColor:$('statusBarColor').value,navigationBarMode:$('navigationBarMode').value,navigationBarColor:$('navigationBarColor').value};
+  const payload={buildId,appCategory:$('appCategory').value==='game'?'productivity':$('appCategory').value,sourceRepo:$('sourceRepo').value.trim(),sourceBranch:$('sourceBranch').value.trim()||'main',sourceRepoToken:$('sourceRepoToken').value.trim(),callbackUrl:$("callbackUrl").value.trim(),appLinkUrl:$("appLinkUrl").value.trim(),appName:$('appName').value.trim(),appUrl:$('appUrl').value.trim(),packageName:pkg.toLowerCase(),versionName:$('versionName').value.trim()||'1.0.0',versionCode:Number($('versionCode').value)||1,orientation:$('orientation').value,buildType:$('buildType').value,appIconUrl:editAssetUrls.appIconUrl||'',splashImageUrl:editAssetUrls.splashImageUrl||'',themeColor:$('themeColor').value,splashColor:$('splashColor').value,splashDuration:Number($('splashDuration').value),splashImageSize:Number($('splashImageSize').value),splashImageX:Number($('splashImageX').value),splashImageY:Number($('splashImageY').value),splashImageFit:$('splashImageFit').value,statusBar:$('statusBar').value,statusBarMode:$('statusBarMode').value,statusBarColor:$('statusBarColor').value,};
   checks.forEach(k=>payload[k]=$(k).checked);
   btn.disabled=true;btn.textContent='Build APK';
   status.textContent='Gallery se chuni hui images upload ho rahi hain…';
   try{
     if($('appIconFile').files[0])payload.appIconUrl=await uploadImage('appIconFile');
-    if($('splashImageFile').files[0])payload.splashImageUrl=await uploadImage('splashImageFile');
+    if($('splashImageFile').files[0]||processedSplashFile)payload.splashImageUrl=await uploadImage('splashImageFile');
     status.textContent='GitHub Actions ko Capacitor Android build request bhej rahe hain…';
     const r=await fetch('/api/builder/build',{method:'POST',headers:builderHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
     $('sourceRepoToken').value='';
@@ -450,9 +591,9 @@ const wizardStepNames={1:'App ki pehchan aur website',2:'App icon, splash screen
 let currentWizardStep=1;const wizardDraftKey='myAppBuilderWizardDraftV1';
 function persistWizardDraft(){const data={};document.querySelectorAll('#buildForm input:not([type=file]):not([type=password]),#buildForm select').forEach(el=>{if(!el.id)return;data[el.id]=el.type==='checkbox'?el.checked:el.value;});data.step=currentWizardStep;try{localStorage.setItem(wizardDraftKey,JSON.stringify(data));}catch(e){}}
 function restoreWizardDraft(){try{const data=JSON.parse(localStorage.getItem(wizardDraftKey)||'{}');Object.entries(data).forEach(([id,value])=>{if(id==='step')return;const el=$(id);if(!el||el.type==='file'||el.type==='password')return;if(el.type==='checkbox')el.checked=!!value;else el.value=String(value);if(el.tagName==='SELECT')el.dispatchEvent(new Event('change',{bubbles:true}));});currentWizardStep=Math.min(6,Math.max(1,Number(data.step)||1));}catch(e){currentWizardStep=1;}}
-function updateBuildReview(){const rows=[['App name',$('appName').value||'—'],['Website',$('appUrl').value||'—'],['Package ID',$('packageName').value||'—'],['Category',$('appCategory').selectedOptions[0]?.textContent||'Productivity'],['Version',$('versionName').value||'1.0.0'],['Version code',$('versionCode').value||'1'],['Orientation',$('orientation').value],['Build type',$('buildType').value],['Callback URL',$('callbackUrl').value||'—'],['App Link',$('appLinkUrl').value||'—'],['Theme color',$('themeColor').value],['Splash color',$('splashColor').value],['Splash duration',$('splashDuration').value+' ms'],['Status bar icons',$('statusBar').value],['Top bar mode',$('statusBarMode').value],['Top bar colour',$('statusBarMode').value==='match'?'Match app theme':$('statusBarColor').value],['Bottom bar mode',$('navigationBarMode').value],['Bottom bar colour',$('navigationBarMode').value==='match'?'Match app theme':$('navigationBarColor').value],['Source repository',$('sourceRepo').value||'—'],['Source branch',$('sourceBranch').value||'main']];checks.forEach(k=>rows.push([k,$(k).checked?'Enabled':'Disabled']));$('buildReview').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+($('appIconPreview').style.display!=='none'&&$('appIconPreview').src?'<div class="details-image"><span>App icon</span><img src="'+esc($('appIconPreview').src)+'" alt="App icon"></div>':'')+($('splashImagePreview').style.display!=='none'&&$('splashImagePreview').src?'<div class="details-image"><span>Splash screen image</span><img src="'+esc($('splashImagePreview').src)+'" alt="Splash image"></div>':'');}
+function updateBuildReview(){const rows=[['App name',$('appName').value||'—'],['Website',$('appUrl').value||'—'],['Package ID',$('packageName').value||'—'],['Category',$('appCategory').selectedOptions[0]?.textContent||'Productivity'],['Version',$('versionName').value||'1.0.0'],['Version code',$('versionCode').value||'1'],['Orientation',$('orientation').value],['Build type',$('buildType').value],['Callback URL',$('callbackUrl').value||'—'],['App Link',$('appLinkUrl').value||'—'],['Theme color',$('themeColor').value],['Splash color',$('splashColor').value],['Splash duration',$('splashDuration').value+' ms'],['Splash image size',$('splashImageSize').value+'%'],['Splash image X/Y',$('splashImageX').value+'% / '+$('splashImageY').value+'%'],['Splash fit',$('splashImageFit').value],['Status bar icons',$('statusBar').value],['Top bar mode',$('statusBarMode').value],['Top bar colour',$('statusBarMode').value==='match'?'Match app theme':$('statusBarColor').value],['Bottom bar mode',$('navigationBarMode').value],['Bottom bar colour',$('navigationBarMode').value==='match'?'Match app theme':$('navigationBarColor').value],['Source repository',$('sourceRepo').value||'—'],['Source branch',$('sourceBranch').value||'main']];checks.forEach(k=>rows.push([k,$(k).checked?'Enabled':'Disabled']));$('buildReview').innerHTML=rows.map(([k,v])=>'<div class="review-row"><span>'+esc(k)+'</span><strong>'+esc(String(v))+'</strong></div>').join('')+($('appIconPreview').style.display!=='none'&&$('appIconPreview').src?'<div class="details-image"><span>App icon</span><img src="'+esc($('appIconPreview').src)+'" alt="App icon"></div>':'')+($('splashImagePreview').style.display!=='none'&&$('splashImagePreview').src?'<div class="details-image"><span>Splash screen image</span><img src="'+esc($('splashImagePreview').src)+'" alt="Splash image"></div>':'');}
 function updateWizardIdentity(){const name=$('appName')?.value.trim()||'Aapka App';$('wizardAppName').textContent=name;const preview=$('appIconPreview');const logo=$('wizardAppLogo'),fallback=$('wizardAppLogoFallback');if(preview&&preview.style.display!=='none'&&preview.src){logo.src=preview.src;logo.hidden=false;fallback.hidden=true;}else{logo.removeAttribute('src');logo.hidden=true;fallback.hidden=false;}}
-function showWizardStep(step){currentWizardStep=step;document.querySelectorAll('.wizard-step').forEach(el=>{el.hidden=Number(el.dataset.step)!==step;});$('wizardStepLabel').textContent='Step '+step+' of 6';$('wizardStepName').textContent=wizardStepNames[step];$('wizardProgressFill').style.width=(step/6*100)+'%';$('wizardDots').innerHTML=Array.from({length:6},(_,i)=>'<span class="wizard-dot '+(i+1<step?'done':i+1===step?'active':'')+'"></span>').join('');updateWizardIdentity();if(step===6)updateBuildReview();persistWizardDraft();window.scrollTo({top:0,behavior:'smooth'});}
+function showWizardStep(step){currentWizardStep=step;document.querySelectorAll('.wizard-step').forEach(el=>{el.hidden=Number(el.dataset.step)!==step;});$('wizardStepLabel').textContent='Step '+step+' of 6';$('wizardStepName').textContent=wizardStepNames[step];$('wizardProgressFill').style.width=(step/6*100)+'%';const wizardDots=$('wizardDots');if(wizardDots)wizardDots.innerHTML=Array.from({length:6},(_,i)=>'<span class="wizard-dot '+(i+1<step?'done':i+1===step?'active':'')+'"></span>').join('');updateWizardIdentity();if(step===6)updateBuildReview();persistWizardDraft();window.scrollTo({top:0,behavior:'smooth'});}
 let validationToastTimer=null;function showValidationToast(message,field){const toast=$('validationToast'),label=$('validationToastMessage');if(!toast||!label)return;label.textContent=message;toast.hidden=false;requestAnimationFrame(()=>toast.classList.add('show'));if(validationToastTimer)clearTimeout(validationToastTimer);validationToastTimer=setTimeout(()=>{toast.classList.remove('show');setTimeout(()=>{toast.hidden=true;},220);},2600);if(field){field.classList.add('invalid-field');field.focus({preventScroll:true});field.addEventListener('change',()=>field.classList.remove('invalid-field'),{once:true});}}function validateWizardStep(step){const panel=document.querySelector('.wizard-step[data-step="'+step+'"]');if(!panel)return true;for(const el of panel.querySelectorAll('input,select,textarea')){if(el.required&&!el.checkValidity()){const message=el.id==='appCategory'?'App category select karein.':(el.validationMessage||'Is field ko sahi tarah bharein.');showValidationToast(message,el);return false;}}if(step===1){const pkg=$('packageName').value.trim();if(pkg.split('.').length<2||pkg.split('.').some(part=>!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(part))){showValidationToast('Package ID ka format sahi karein, jaise com.company.app.',$('packageName'));return false;}if($('appUrl').value&&!/^https:\/\//i.test($('appUrl').value.trim())){showValidationToast('Website URL HTTPS hona chahiye.',$('appUrl'));return false;}}return true;}
 document.querySelectorAll('.wizard-next').forEach(btn=>btn.addEventListener('click',()=>{if(!validateWizardStep(currentWizardStep))return;persistWizardDraft();showWizardStep(Number(btn.dataset.next));}));
 document.querySelectorAll('.wizard-back').forEach(btn=>btn.addEventListener('click',()=>showWizardStep(Number(btn.dataset.back))));
@@ -470,6 +611,8 @@ $('versionCode').addEventListener('input',()=>{$('versionCode').dataset.autoGene
 
 $('appIconFile').addEventListener('change',updateWizardIdentity);
 try{localStorage.removeItem(wizardDraftKey);}catch(e){}currentWizardStep=1;showWizardStep(1);
+// Load this signed-in Supabase account's saved APKs as soon as the Builder opens.
+fetchApps();
 const savedBuildId=localStorage.getItem('myAppBuilderLastBuildId');if(savedBuildId)pollBuild(savedBuildId);
 
 </script><script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script></body></html>
