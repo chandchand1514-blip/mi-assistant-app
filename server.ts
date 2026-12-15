@@ -1027,7 +1027,6 @@ Rules for Prompt Engineering:
       }
       
       if (!apiKey) {
-      if (!apiKey) {
         return res.status(400).json({ 
           error: 'API_KEY_MISSING', 
           message: 'API Key is not configured. Please add your API Key in the Settings.' 
