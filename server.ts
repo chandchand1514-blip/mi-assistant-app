@@ -1829,40 +1829,8 @@ Rules for Prompt Engineering:
 
   const utrSubmissionLogs: Array<{ utr: string; amount: number | string; customerName: string; timestamp: string; status: string; vercelStatus: string }> = [];
 
-  const _PROJECT_ID = 'fluted-voyager-004qf';
-
-  // Legacy UTR cloud sync disabled; no external cloud database is used.
+  // UTR status is handled by the application backend; no Firebase sync.
   async function updateFirestoreUtr(_utr: string, _status: string, _extra: any = {}) { return; }
-
-) {
-    try {
-      const url = `https://firestore.googleapis.com/v1/projects/${_PROJECT_ID}/databases/(default)/documents/payment_utrs/${utr}`;
-      const fields: any = {
-        utr: { stringValue: utr },
-        status: { stringValue: (status === 'approved' ? 'active' : status) },
-        updatedAt: { stringValue: new Date().toISOString() }
-      };
-      if (extra.amount !== undefined) fields.amount = { integerValue: Number(extra.amount) || 19 };
-      if (extra.customerName) fields.customerName = { stringValue: String(extra.customerName) };
-      if (extra.customerPhone) fields.customerPhone = { stringValue: String(extra.customerPhone) };
-      if (extra.submittedAt) fields.submittedAt = { stringValue: String(extra.submittedAt) };
-      if (status === 'active' || status === 'approved') {
-        fields.approvedAt = { stringValue: new Date().toISOString() };
-      } else if (status === 'rejected') {
-        fields.rejectedAt = { stringValue: new Date().toISOString() };
-      }
-
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields }),
-        signal: AbortSignal.timeout(4000)
-      });
-      console.log(`Firestore document payment_utrs/${utr} updated to ${status}, HTTP ${res.status}`);
-    } catch (err: any) {
-      console.warn('Firestore REST update notice:', err?.message);
-    }
-  }
 
   // Dedicated UTR verification and submission endpoint that forwards to Vercel backend in STRICT PENDING status
   app.post(['/api/verify-utr', '/api/utr/submit'], express.json(), async (req, res) => {
