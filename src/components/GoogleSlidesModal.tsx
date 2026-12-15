@@ -17,7 +17,7 @@ import {
   Trash2,
   Share2
 } from 'lucide-react';
-import { getCachedAccessToken, loginWithGoogle } from '../firebase';
+import { getCachedAccessToken, loginWithGoogle } from '../supabase';
 
 export interface GoogleSlidesModalProps {
   isOpen: boolean;
