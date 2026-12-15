@@ -973,6 +973,13 @@ Rules for Prompt Engineering:
             const sourceLines = Array.from(sourceMap.entries()).map(([url, title]) => '- [' + title + '](' + url + ')');
             hydrogenText += '\n\n**Sources (Google Search):**\n' + sourceLines.join('\n');
           }
+          if (req.body.requireGoogleSearch === true && (!searchWasUsed || searchQueries.size === 0)) {
+            console.error('[Hydrogen] Required Google Search was not executed for a live-search request.');
+            return res.status(502).json({
+              error: 'GOOGLE_SEARCH_NOT_EXECUTED',
+              text: 'Google Search is required for this request, but no Search query was executed. Isliye current web-based jawab nahi diya gaya.'
+            });
+          }
           if (!hydrogenText.trim()) {
             return res.status(502).json({ error: 'HYDROGEN_EMPTY_RESPONSE', text: 'Gemini 4 Hydrogen ne khaali response diya. Dobara try karein.' });
           }
