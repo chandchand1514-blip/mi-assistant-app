@@ -161,6 +161,97 @@ body>.wrap,main.wrap{height:auto!important;min-height:100dvh!important;max-heigh
 }
 
 
+
+/* Saved Apps only: compact two-column tiles inside the MI Assistant embedded Builder. */
+html body #savedAppsPage #savedAppsList.top-apps-list{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ align-items:stretch!important;
+ gap:8px!important;
+ width:100%!important;
+}
+html body #savedAppsPage #savedAppsList.top-apps-list>.app{
+ display:flex!important;
+ flex-direction:column!important;
+ flex-wrap:nowrap!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ gap:7px!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:9px!important;
+ box-sizing:border-box!important;
+ border:1px solid #294866!important;
+ border-radius:11px!important;
+ background:#091d32!important;
+}
+html body #savedAppsPage #savedAppsList .app-main{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ gap:7px!important;
+ width:100%!important;
+ min-width:0!important;
+ flex:1 1 auto!important;
+ padding:0!important;
+}
+html body #savedAppsPage #savedAppsList .app-main .app-title{
+ display:block!important;
+ flex:1 1 0!important;
+ width:0!important;
+ min-width:0!important;
+ overflow:hidden!important;
+}
+html body #savedAppsPage #savedAppsList .app-title b{
+ display:block!important;
+ width:100%!important;
+ font-size:12px!important;
+ line-height:1.25!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+html body #savedAppsPage #savedAppsList .app-title small{
+ display:block!important;
+ width:100%!important;
+ margin-top:3px!important;
+ font-size:9px!important;
+ line-height:1.2!important;
+ white-space:nowrap!important;
+ overflow:hidden!important;
+ text-overflow:ellipsis!important;
+}
+html body #savedAppsPage #savedAppsList .app .app-logo-wrap{
+ width:34px!important;
+ height:34px!important;
+ flex:0 0 34px!important;
+}
+html body #savedAppsPage #savedAppsList .app-actions{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ flex-wrap:wrap!important;
+ gap:4px!important;
+ width:100%!important;
+ padding:0!important;
+}
+html body #savedAppsPage #savedAppsList .app-actions a,
+html body #savedAppsPage #savedAppsList .app-actions button{
+ margin:0!important;
+ padding:5px 6px!important;
+ font-size:9px!important;
+ line-height:1.1!important;
+ white-space:nowrap!important;
+}
+@media(max-width:360px){
+ html body #savedAppsPage #savedAppsList.top-apps-list{gap:5px!important}
+ html body #savedAppsPage #savedAppsList.top-apps-list>.app{padding:7px!important}
+ html body #savedAppsPage #savedAppsList .app-actions{gap:3px!important}
+ html body #savedAppsPage #savedAppsList .app-actions a,
+ html body #savedAppsPage #savedAppsList .app-actions button{font-size:8px!important;padding:5px 4px!important}
+}
 </style></head>
 <body><div id="validationToast" class="validation-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="validation-toast-icon" aria-hidden="true">!</span><span class="validation-toast-message" id="validationToastMessage">Please check the required field.</span></div><main class="wrap">
 <header class="hero"><div class="hero-top"><div class="language-control notranslate" translate="no"><span aria-hidden="true">🌐</span><label class="language-label" for="pageLanguage">भाषा / Language</label><select id="pageLanguage" aria-label="Choose language"><option value="hi">हिन्दी</option><option value="hinglish" selected>Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="pa">ਪੰਜਾਬੀ</option><option value="or">ଓଡ଼ିଆ</option><option value="as">অসমীয়া</option><option value="ur">اردو</option><option value="sa">संस्कृतम्</option><option value="kok">कोंकणी</option><option value="mni">মৈতৈলোন্</option><option value="ne">नेपाली</option><option value="ks">कॉशुर</option><option value="sd">سنڌي</option><option value="doi">डोगरी</option><option value="brx">बड़ो</option><option value="sat">संताली</option></select></div></div><h1>My App Builder</h1><p>Apni website ko Android app mein badlein. App identity, icon, splash screen, navigation, native permissions aur build options ek jagah set karein.</p><div id="google_translate_element" aria-hidden="true"></div></header>
