@@ -917,12 +917,11 @@ Rules for Prompt Engineering:
         if (!hydrogenKey) return fallbackToExistingGemini('Hydrogen API key is not configured');
 
         try {
-          const hydrogenResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          const hydrogenResponse = await fetch('https://aiplatform.googleapis.com/v1/projects/mi-assistant-517114/locations/global/interactions', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'x-goog-api-key': hydrogenKey,
-              'Api-Revision': '2026-05-20'
+              'x-goog-api-key': hydrogenKey
             },
             body: JSON.stringify({
               model: 'gemini-4-hydrogen',
