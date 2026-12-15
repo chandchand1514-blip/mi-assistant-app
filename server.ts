@@ -883,7 +883,7 @@ Rules for Prompt Engineering:
             ? 'Reply in natural Hinglish: conversational Hindi mixed with common English words, written in Roman script.'
             : 'Reply only in clear, natural English.';
         const suppliedInstruction = typeof req.body.systemInstruction === 'string' ? req.body.systemInstruction : '';
-        const systemInstruction = languageRule + ' Do not change the selected language unless the user explicitly asks. ' + suppliedInstruction;
+        const systemInstruction = languageRule + ' Do not change the selected language unless the user explicitly asks. For questions about current events, latest information, prices, releases, documentation, or anything the user asks you to look up online, use the built-in Google Search tool before answering. Do not claim to have searched unless a google_search_call step is present. Base factual claims on retrieved sources and do not invent URLs. ' + suppliedInstruction;
         const conversation = [
           ...((Array.isArray(history) ? history : []).slice(-16).map((msg: any) =>
             (msg.role === 'ai' ? 'Assistant' : 'User') + ': ' + String(msg.content || '').slice(0, 12000)
@@ -928,6 +928,7 @@ Rules for Prompt Engineering:
               model: 'gemini-4-hydrogen',
               input: conversation,
               system_instruction: systemInstruction,
+              tools: [{ type: 'google_search' }],
               store: false
             }),
             signal: AbortSignal.timeout(90000)
@@ -947,11 +948,43 @@ Rules for Prompt Engineering:
               text: providerError || 'Gemini 4 Hydrogen request failed.'
             });
           }
-          const hydrogenText = String(hydrogenData?.output_text || '');
+          let hydrogenText = String(hydrogenData?.output_text || '');
+          const searchWasUsed = Array.isArray(hydrogenData?.steps) &&
+            hydrogenData.steps.some((step: any) => step?.type === 'google_search_call');
+          const sourceMap = new Map<string, string>();
+          const searchQueries = new Set<string>();
+          for (const step of (Array.isArray(hydrogenData?.steps) ? hydrogenData.steps : [])) {
+            if (step?.type === 'google_search_call') {
+              for (const query of (Array.isArray(step?.arguments?.queries) ? step.arguments.queries : [])) {
+                if (typeof query === 'string' && query.trim()) searchQueries.add(query.trim());
+              }
+            }
+            if (step?.type === 'model_output' && Array.isArray(step?.content)) {
+              for (const block of step.content) {
+                for (const annotation of (Array.isArray(block?.annotations) ? block.annotations : [])) {
+                  if (annotation?.type === 'url_citation' && typeof annotation.url === 'string' && /^https?:\/\//i.test(annotation.url)) {
+                    const title = String(annotation.title || annotation.url).replace(/[\r\n\[\]]/g, ' ').trim();
+                    if (!sourceMap.has(annotation.url)) sourceMap.set(annotation.url, title || annotation.url);
+                  }
+                }
+              }
+            }
+          }
+          if (searchWasUsed && sourceMap.size > 0) {
+            const sourceLines = Array.from(sourceMap.entries()).map(([url, title]) => '- [' + title + '](' + url + ')');
+            hydrogenText += '\n\n**Sources (Google Search):**\n' + sourceLines.join('\n');
+          }
           if (!hydrogenText.trim()) {
             return res.status(502).json({ error: 'HYDROGEN_EMPTY_RESPONSE', text: 'Gemini 4 Hydrogen ne khaali response diya. Dobara try karein.' });
           }
-          return res.json({ text: hydrogenText, activeModel: 'gemini-4-hydrogen', fallbackOccurred: false });
+          return res.json({
+            text: hydrogenText,
+            activeModel: 'gemini-4-hydrogen',
+            fallbackOccurred: false,
+            googleSearchUsed: searchWasUsed,
+            searchQueries: Array.from(searchQueries),
+            sources: Array.from(sourceMap.entries()).map(([url, title]) => ({ title, url }))
+          });
         } catch (hydrogenError: any) {
           console.error('[Hydrogen] Request failed:', hydrogenError?.message || hydrogenError);
           return res.status(502).json({ error: 'HYDROGEN_CONNECTION_ERROR', text: 'Gemini 4 Hydrogen se connection nahi ho saka. Dobara try karein.' });
