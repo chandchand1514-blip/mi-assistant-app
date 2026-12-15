@@ -122,6 +122,13 @@ const AVAILABLE_MODELS = [
     tag: 'FREE TIER',
     description: 'Lightweight Gemini model for quick replies. Free-tier access is subject to Google usage limits.',
     badgeColor: 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    name: 'Hydrogen Coding',
+    tag: 'FREE · 20/DAY',
+    description: 'Dedicated coding model. Automatically falls back to M.i 3.8 Flash when the free quota is exhausted.',
+    badgeColor: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
   }
 ];
 
