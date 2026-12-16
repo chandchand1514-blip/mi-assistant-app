@@ -4953,12 +4953,9 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
       // Auto-select Hydrogen for live-search requests and update the visible model before sending.
       const liveSearchIntent = /\b(live search|live web|web search|browse (the )?web|web browsing|external search|search tool|search (the )?web|search online|look up online|internet search|google search|latest|current|today|right now|this week|news|recent|price|weather|forecast|release date|latest version|official documentation)\b|internet par (search|dhundo|dekho)|online (search|dhundo|dekho)|aaj ka|abhi ka|taaza khabar|nayi khabar|vartamaan|filhaal|latest jankari/i.test(promptToSend);
-      const effectiveModel = selectedModel === 'groq-gpt-oss-120b' ? selectedModel : (liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel);
-      if (effectiveModel !== selectedModel) {
-        setSelectedModel(effectiveModel);
-        localStorage.setItem('gemini_selected_model', effectiveModel);
-        triggerQeToast('Live Search ke liye AI Model: Hydrogen Coding');
-      }
+      // Respect the model the user explicitly selected. Never silently replace it
+      // just because the prompt looks like a live-search request.
+      const effectiveModel = selectedModel;
 
       let response: Response | null = null;
       let responseText = '';
@@ -5559,7 +5556,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
   }
 
   return (
-    <div className={`h-full w-full max-w-[100vw] flex-1 flex flex-row overflow-hidden overflow-x-hidden select-none font-sans transition-colors duration-300 touch-pan-y ${
+    <div style={{ height: '100dvh', minHeight: 0 }} className={`h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-[100vw] flex-1 flex flex-row overflow-hidden overflow-x-hidden select-none font-sans transition-colors duration-300 touch-pan-y ${
       isMaiPlaygroundMode
         ? 'bg-[#f7f4ec] text-stone-800'
         : 'bg-[#08090d] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1d1238] via-[#090a12] to-[#040406] text-slate-200'

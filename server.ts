@@ -913,7 +913,10 @@ Rules for Prompt Engineering:
                   { role: 'user', content: conversation }
                 ],
                 temperature: 1,
-                max_completion_tokens: 2048,
+                // GPT-OSS can spend a large part of the completion budget on reasoning.
+                // Hide reasoning tokens so the stream reliably contains the user-facing answer.
+                include_reasoning: false,
+                max_completion_tokens: 4096,
                 reasoning_effort: 'medium',
                 stream: true
               }),
