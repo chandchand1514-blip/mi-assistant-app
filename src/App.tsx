@@ -5438,8 +5438,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                     placeholder="Search chats..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    onBlur={handleInputBlur}
-                    className="w-full pl-9 pr-3 py-2.5 bg-[#090a0f]/80 hover:bg-[#090a0f] border border-white/5 focus:border-indigo-500/40 rounded-xl text-base md:text-xs text-slate-200 placeholder-slate-600 outline-none transition-all focus:ring-1 focus:ring-indigo-500/10"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#090a0f]/80 hover:bg-[#090a0f] border border-white/5 focus:border-indigo-500/40 rounded-xl text-base md:text-xs text-slate-200 placeholder-slate-600 outline-none transition-all focus:ring-1 focus:ring-indigo-500/10"
                   />
                 </div>
               </div>
@@ -6842,6 +6841,19 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                     }
                   }}
                   onBlur={handleInputBlur}
+                  onFocus={() => {
+                    const root = document.getElementById('root');
+                    const viewport = window.visualViewport;
+                    if (root && viewport) {
+                      root.classList.add('mi-chat-keyboard-open');
+                      document.documentElement.style.setProperty('--mi-chat-visible-height', `${Math.round(viewport.height)}px`);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    document.getElementById('root')?.classList.remove('mi-chat-keyboard-open');
+                    document.documentElement.style.removeProperty('--mi-chat-visible-height');
+                    handleInputBlur(e);
+                  }}
                   placeholder={isListening ? "Listening & Typing..." : "Typing..."}
                   rows={1}
                   className="w-full bg-transparent px-1.5 text-slate-100 placeholder-slate-500 outline-none text-[13px] sm:text-sm font-normal py-1 resize-none min-h-[38px] max-h-60 overflow-y-auto leading-relaxed transition-[height] duration-150"
