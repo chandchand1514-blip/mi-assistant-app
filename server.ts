@@ -1032,13 +1032,13 @@ Rules for Prompt Engineering:
           }
         };
 
-        if (!hydrogenKey) return fallbackToExistingGemini('Hydrogen API key is not configured');
+        if (!hydrogenKey) return res.status(503).json({ error: 'HYDROGEN_API_KEY_MISSING', text: 'Hydrogen API key configure nahi hai. Limit exhausted nahi hui, isliye fallback nahi kiya gaya.' });
 
         // Atomic per-Supabase-account daily quota. Identity comes only from requireAuth.
         if (!req.user?.uid) return res.status(401).json({ error: 'SUPABASE_LOGIN_REQUIRED', text: 'Hydrogen use karne ke liye verified Supabase account se sign in karein.' });
         if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
-          console.warn('[Hydrogen quota] Supabase quota service is not configured; using provider fallback.');
-          return fallbackToExistingGemini('Hydrogen account quota service is not configured');
+          console.error('[Hydrogen quota] Supabase quota service is not configured; refusing fallback because quota status is unknown.');
+          return res.status(503).json({ error: 'HYDROGEN_QUOTA_CHECK_UNAVAILABLE', text: 'Hydrogen limit check nahi ho saka. Isliye doosre AI par switch nahi kiya gaya.' });
         }
         let hydrogenUsage: any;
         try {
@@ -1055,12 +1055,12 @@ Rules for Prompt Engineering:
           });
           if (!quotaResponse.ok) {
             console.error('[Hydrogen quota] Supabase RPC failed:', quotaResponse.status, (await quotaResponse.text()).slice(0, 500));
-            return fallbackToExistingGemini('Hydrogen daily quota service returned HTTP ' + quotaResponse.status);
+            return res.status(503).json({ error: 'HYDROGEN_QUOTA_CHECK_FAILED', text: 'Hydrogen limit status verify nahi ho saka. Doosre AI par switch nahi kiya gaya.' });
           }
           hydrogenUsage = await quotaResponse.json();
         } catch (quotaError: any) {
           console.error('[Hydrogen quota] Could not reserve account request:', quotaError?.message || quotaError);
-          return fallbackToExistingGemini('Hydrogen daily quota service connection failed');
+          return res.status(503).json({ error: 'HYDROGEN_QUOTA_CHECK_FAILED', text: 'Hydrogen limit check mein network error aaya. Doosre AI par switch nahi kiya gaya.' });
         }
         if (!hydrogenUsage?.allowed) {
           console.info('[Hydrogen] Per-account daily limit reached; switching to Groq, then Gemini.');
@@ -1144,8 +1144,8 @@ Rules for Prompt Engineering:
             sources: Array.from(sourceMap.entries()).map(([url, title]) => ({ title, url }))
           });
         } catch (hydrogenError: any) {
-          console.error('[Hydrogen] Request failed; trying configured fallback providers:', hydrogenError?.message || hydrogenError);
-          return fallbackToExistingGemini('Hydrogen connection failed');
+          console.error('[Hydrogen] Request failed; quota exhaustion was not confirmed:', hydrogenError?.message || hydrogenError);
+          return res.status(502).json({ error: 'HYDROGEN_CONNECTION_ERROR', text: 'Hydrogen connection mein problem aayi. Limit exhausted confirm nahi hui, isliye fallback nahi kiya gaya.' });
         }
       }
       

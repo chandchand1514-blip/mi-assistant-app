@@ -4953,7 +4953,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
       // Auto-select Hydrogen for live-search requests and update the visible model before sending.
       const liveSearchIntent = /\b(live search|live web|web search|browse (the )?web|web browsing|external search|search tool|search (the )?web|search online|look up online|internet search|google search|latest|current|today|right now|this week|news|recent|price|weather|forecast|release date|latest version|official documentation)\b|internet par (search|dhundo|dekho)|online (search|dhundo|dekho)|aaj ka|abhi ka|taaza khabar|nayi khabar|vartamaan|filhaal|latest jankari/i.test(promptToSend);
-      const effectiveModel = liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel;
+      const effectiveModel = selectedModel === 'groq-gpt-oss-120b' ? selectedModel : (liveSearchIntent ? 'gemini-4-hydrogen' : selectedModel);
       if (effectiveModel !== selectedModel) {
         setSelectedModel(effectiveModel);
         localStorage.setItem('gemini_selected_model', effectiveModel);
