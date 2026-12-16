@@ -5036,7 +5036,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 {
                   id: Date.now().toString() + Math.random().toString(36).substring(2, 6),
                   role: 'ai',
-                  content: '⚠️ **Groq request failed:**\\n\\n' + String(errData.text || errData.error)
+                  content: '⚠️ **Groq request failed:**\n\n' + String(errData.text || errData.error)
                 }
               ]);
               setIsLoading(false);
