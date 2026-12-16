@@ -91,14 +91,12 @@ function mapUser(user: SupabaseUserLike | null | undefined, accessToken?: string
   const tokenGetter = async () => {
     let { data, error } = await supabase.auth.getSession();
     if (error) throw new Error(error.message || 'Could not read the sign-in session.');
-    // Android WebView may pause while backgrounded; its cached access token can expire
-    // before Supabase's auto-refresh timer runs. Refresh proactively before API calls.
-    const expiresSoon = !data.session?.expires_at || data.session.expires_at * 1000 <= Date.now() + 90_000;
-    if (!data.session?.access_token || expiresSoon) {
-      const refreshed = await supabase.auth.refreshSession();
-      if (refreshed.error) throw new Error(refreshed.error.message || 'Session expired. Please sign in again.');
-      data = { ...data, session: refreshed.data.session };
-    }
+    // Always rotate to a fresh Supabase access token before protected AI calls.
+    // Android WebView can retain a token that looks unexpired locally but has
+    // already been rejected by the Auth server after background/resume.
+    const refreshed = await supabase.auth.refreshSession();
+    if (refreshed.error) throw new Error(refreshed.error.message || 'Session expired. Please sign in again.');
+    data = { ...data, session: refreshed.data.session };
     if (!data.session?.access_token) throw new Error('Session expired. Please sign in again.');
     return data.session.access_token;
   };
