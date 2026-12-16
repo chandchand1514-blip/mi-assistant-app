@@ -866,7 +866,7 @@ Rules for Prompt Engineering:
 
   // Hydrogen requests require a verified Supabase session; other chat routes remain unchanged.
   const hydrogenAuthGate = (req: any, res: any, next: any) => {
-    if (req.body?.model === 'gemini-4-hydrogen') return requireAuth(req as AuthRequest, res, next);
+    if (req.body?.model === 'gemini-4-hydrogen' || req.body?.model === 'groq-gpt-oss-120b') return requireAuth(req as AuthRequest, res, next);
     return next();
   };
 
@@ -896,6 +896,48 @@ Rules for Prompt Engineering:
           )),
           'User: ' + String(message || '').slice(0, 24000)
         ].join('\n\n');
+
+        // Direct user-selected Groq engine. The key remains server-side.
+        if (incomingModel === 'groq-gpt-oss-120b') {
+          if (!req.user?.uid) return res.status(401).json({ error: 'SUPABASE_LOGIN_REQUIRED', text: 'Groq use karne ke liye pehle sign in karein.' });
+          const groqKey = process.env.GROQ_API_KEY;
+          if (!groqKey) return res.status(503).json({ error: 'GROQ_API_KEY_MISSING', text: 'Groq API key server par configure nahi hai. Admin ko Vercel Production environment mein GROQ_API_KEY check karna hoga.' });
+          try {
+            const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + groqKey },
+              body: JSON.stringify({
+                model: 'openai/gpt-oss-120b',
+                messages: [
+                  { role: 'system', content: systemInstruction },
+                  { role: 'user', content: conversation }
+                ],
+                temperature: 0.6,
+                max_completion_tokens: 4096
+              }),
+              signal: AbortSignal.timeout(90000)
+            });
+            const groqData: any = await groqResponse.json().catch(() => ({}));
+            const groqText = String(groqData?.choices?.[0]?.message?.content || '');
+            if (!groqResponse.ok || !groqText.trim()) {
+              const providerMessage = String(groqData?.error?.message || 'Groq returned an empty response.').slice(0, 400);
+              console.error('[Groq direct] Provider request failed:', groqResponse.status, providerMessage);
+              return res.status(groqResponse.status >= 400 && groqResponse.status < 600 ? groqResponse.status : 502).json({
+                error: 'GROQ_PROVIDER_ERROR',
+                text: 'Groq error (' + groqResponse.status + '): ' + providerMessage
+              });
+            }
+            return res.json({
+              text: groqText,
+              activeModel: 'groq-gpt-oss-120b',
+              providerModel: 'openai/gpt-oss-120b',
+              fallbackOccurred: false
+            });
+          } catch (groqError: any) {
+            console.error('[Groq direct] Connection failed:', groqError?.message || groqError);
+            return res.status(502).json({ error: 'GROQ_CONNECTION_ERROR', text: 'Groq connection failed: ' + String(groqError?.message || 'network or timeout error').slice(0, 250) });
+          }
+        }
 
         const fallbackToExistingGemini = async (reason: string) => {
           // Groq and Gemini fallback models do not run the Hydrogen Google Search tool.
@@ -976,7 +1018,8 @@ Rules for Prompt Engineering:
         // Atomic per-Supabase-account daily quota. Identity comes only from requireAuth.
         if (!req.user?.uid) return res.status(401).json({ error: 'SUPABASE_LOGIN_REQUIRED', text: 'Hydrogen use karne ke liye verified Supabase account se sign in karein.' });
         if (!SUPABASE_REST_URL || !SUPABASE_SERVICE_KEY) {
-          return res.status(503).json({ error: 'HYDROGEN_QUOTA_NOT_CONFIGURED', text: 'Hydrogen account quota service configure nahi hai. Admin ko server settings check karni hongi.' });
+          console.warn('[Hydrogen quota] Supabase quota service is not configured; using provider fallback.');
+          return fallbackToExistingGemini('Hydrogen account quota service is not configured');
         }
         let hydrogenUsage: any;
         try {
@@ -993,12 +1036,12 @@ Rules for Prompt Engineering:
           });
           if (!quotaResponse.ok) {
             console.error('[Hydrogen quota] Supabase RPC failed:', quotaResponse.status, (await quotaResponse.text()).slice(0, 500));
-            return res.status(503).json({ error: 'HYDROGEN_QUOTA_SERVICE_ERROR', text: 'Hydrogen daily limit verify nahi ho saki. Thodi der baad try karein.' });
+            return fallbackToExistingGemini('Hydrogen daily quota service returned HTTP ' + quotaResponse.status);
           }
           hydrogenUsage = await quotaResponse.json();
         } catch (quotaError: any) {
           console.error('[Hydrogen quota] Could not reserve account request:', quotaError?.message || quotaError);
-          return res.status(503).json({ error: 'HYDROGEN_QUOTA_SERVICE_ERROR', text: 'Hydrogen daily limit service abhi unavailable hai.' });
+          return fallbackToExistingGemini('Hydrogen daily quota service connection failed');
         }
         if (!hydrogenUsage?.allowed) {
           console.info('[Hydrogen] Per-account daily limit reached; switching to Groq, then Gemini.');
