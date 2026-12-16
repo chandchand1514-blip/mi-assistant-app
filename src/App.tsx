@@ -5185,12 +5185,18 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
       let finalContent = data.text || '';
       
-      // Keep the visible model label synchronized with the backend's actual model after quota fallback.
-      if (data.activeModel && data.activeModel !== effectiveModel && AVAILABLE_MODELS.some(m => m.id === data.activeModel)) {
-        setSelectedModel(data.activeModel);
-        localStorage.setItem('gemini_selected_model', data.activeModel);
-        const actualModelName = AVAILABLE_MODELS.find(m => m.id === data.activeModel)?.name || data.activeModel;
-        triggerQeToast(`Model switched to ${actualModelName} (quota fallback)`);
+      // Never change the user's selected model after an ordinary response.
+      // Update the selector only when the server explicitly confirms a quota fallback.
+      if (data.fallbackOccurred === true && data.activeModel) {
+        const fallbackModelId = data.activeModel === 'openai/gpt-oss-120b'
+          ? 'groq-gpt-oss-120b'
+          : data.activeModel;
+        if (fallbackModelId !== effectiveModel && AVAILABLE_MODELS.some(m => m.id === fallbackModelId)) {
+          setSelectedModel(fallbackModelId);
+          localStorage.setItem('gemini_selected_model', fallbackModelId);
+          const actualModelName = AVAILABLE_MODELS.find(m => m.id === fallbackModelId)?.name || fallbackModelId;
+          triggerQeToast(`Model switched to ${actualModelName} (quota exhausted)`);
+        }
       }
 
       // Always strip out markdown image tags (e.g. ![alt text](url) or ![alt text]) which fail to load
