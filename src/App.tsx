@@ -5085,7 +5085,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 const { done, value } = await reader.read();
                 if (done) break;
                 streamBuffer += decoder.decode(value, { stream: true });
-                const events = streamBuffer.split(/\\r?\\n/);
+                const events = streamBuffer.split(/\r?\n/);
                 streamBuffer = events.pop() || '';
                 for (const line of events) {
                   if (!line.startsWith('data:')) continue;
@@ -5102,7 +5102,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                 }
               }
               streamBuffer += decoder.decode();
-              for (const line of streamBuffer.split(/\\r?\\n/)) {
+              for (const line of streamBuffer.split(/\r?\n/)) {
                 if (!line.startsWith('data:')) continue;
                 const payload = line.slice(5).trim();
                 if (!payload || payload === '[DONE]') continue;
