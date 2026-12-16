@@ -22,6 +22,14 @@ html, body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Only while the chat composer has focus, resize the app root to Android's
+   visible viewport. This keeps chat history and the composer above Gboard. */
+#root.mi-chat-keyboard-open {
+  bottom: auto !important;
+  height: var(--mi-chat-visible-height, 100dvh) !important;
+  max-height: var(--mi-chat-visible-height, 100dvh) !important;
+}
+
 #root {
   position: fixed;
   top: 0;
