@@ -5311,7 +5311,13 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                            errorMsg.toLowerCase().includes('limit exceeded');
       
       let errorContent = 'Sorry, I encountered a technical issue. Please try again.';
-      if (isQuotaError) {
+      if (effectiveModel === 'groq-gpt-oss-120b') {
+        // Never disguise a Groq provider/rate-limit error as a generic server traffic message.
+        const detail = (errorMsg && errorMsg.trim() && errorMsg !== '[object Object]')
+          ? errorMsg
+          : 'Unknown Groq request error';
+        errorContent = `⚠️ **Groq request failed:**\\n\\n${detail}`;
+      } else if (isQuotaError) {
         errorContent = `The server is experiencing heavy traffic right now. Please try again in 3-5 seconds.`;
       } else if (isUnavailableError) {
         errorContent = `The server is busy. Please try again shortly.`;
@@ -6717,7 +6723,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         </AnimatePresence>
 
         {/* Action input box */}
-        <div style={isAndroidKeyboardOpen ? { position: 'fixed', left: 0, right: 0, bottom: '-36px', paddingBottom: 0, background: 'transparent' } : undefined} className={`w-full shrink-0 ${editingMessageId ? 'hidden' : 'p-1.5 pb-2 sm:p-2'} bg-transparent border-none relative z-30 transition-all`}>
+        <div style={isAndroidKeyboardOpen ? { position: 'fixed', left: 0, right: 0, bottom: '-160px', paddingBottom: 0, background: 'transparent' } : undefined} className={`w-full shrink-0 ${editingMessageId ? 'hidden' : 'p-1.5 pb-2 sm:p-2'} bg-transparent border-none relative z-30 transition-all`}>
           <AnimatePresence>
             {chatToast && (
               <motion.div 
