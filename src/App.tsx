@@ -188,6 +188,25 @@ const compressImage = (file: File, maxWidth = 800, maxHeight = 800, quality = 0.
 };
 
 export default function App() {
+  // Track Android's visual viewport so the chat fits the actually visible area when the keyboard opens.
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    const updateVisibleViewport = () => {
+      const visibleHeight = visualViewport?.height || window.innerHeight;
+      const visibleTop = visualViewport?.offsetTop || 0;
+      document.documentElement.style.setProperty('--mi-visible-height', visibleHeight + 'px');
+      document.documentElement.style.setProperty('--mi-visible-top', visibleTop + 'px');
+    };
+    updateVisibleViewport();
+    visualViewport?.addEventListener('resize', updateVisibleViewport);
+    visualViewport?.addEventListener('scroll', updateVisibleViewport);
+    window.addEventListener('resize', updateVisibleViewport);
+    return () => {
+      visualViewport?.removeEventListener('resize', updateVisibleViewport);
+      visualViewport?.removeEventListener('scroll', updateVisibleViewport);
+      window.removeEventListener('resize', updateVisibleViewport);
+    };
+  }, []);
   const UNAUTHENTICATED_SESSION: ChatSession = useMemo(() => ({
     id: 'unauthenticated-session',
     title: 'Login to Start Chatting',
@@ -5011,6 +5030,18 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
 
           if (!response.ok) {
             const errData = await response.json().catch(() => ({}));
+            if (effectiveModel === 'groq-gpt-oss-120b' && typeof errData.error === 'string' && errData.error.startsWith('GROQ_')) {
+              updateSessionMessages(activeSessionId, [
+                ...newMessages,
+                {
+                  id: Date.now().toString() + Math.random().toString(36).substring(2, 6),
+                  role: 'ai',
+                  content: '⚠️ **Groq request failed:**\n\n' + String(errData.text || errData.error)
+                }
+              ]);
+              setIsLoading(false);
+              return;
+            }
             if (errData.error === 'API_KEY_MISSING') {
               updateSessionMessages(activeSessionId, [
                 ...newMessages,
@@ -5556,7 +5587,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
   }
 
   return (
-    <div style={{ height: '100dvh', minHeight: 0 }} className={`h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-[100vw] flex-1 flex flex-row overflow-hidden overflow-x-hidden select-none font-sans transition-colors duration-300 touch-pan-y ${
+    <div style={{ height: 'var(--mi-visible-height, 100dvh)', minHeight: 0 }} className={`h-[var(--mi-visible-height,100dvh)] max-h-[var(--mi-visible-height,100dvh)] min-h-0 w-full max-w-[100vw] flex-1 flex flex-row overflow-hidden overflow-x-hidden select-none font-sans transition-colors duration-300 touch-pan-y ${
       isMaiPlaygroundMode
         ? 'bg-[#f7f4ec] text-stone-800'
         : 'bg-[#08090d] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1d1238] via-[#090a12] to-[#040406] text-slate-200'
@@ -5861,7 +5892,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         </AnimatePresence>
 
         {/* Global Always-Visible Sticky Top Header Bar */}
-        <header className={`absolute top-0 left-0 right-0 h-14 w-full max-w-full overflow-visible flex items-center justify-between px-2.5 sm:px-4 z-40 gap-1.5 sm:gap-3 border-b pointer-events-none transition-colors ${
+        <header style={{ position: 'fixed', top: 'var(--mi-visible-top, 0px)' }} className={`top-0 left-0 right-0 h-14 w-full max-w-full overflow-visible flex items-center justify-between px-2.5 sm:px-4 z-40 gap-1.5 sm:gap-3 border-b pointer-events-none transition-colors ${
           isMaiPlaygroundMode
             ? 'bg-[#f0ebe0]/30 backdrop-blur-xs border-stone-300/40 text-stone-800'
             : 'bg-transparent backdrop-blur-[2px] border-white/10 text-white'
@@ -6952,7 +6983,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
               </div>
             )}
 
-            <form onSubmit={handleSend} className="relative flex flex-col bg-[#0c0d14]/95 backdrop-blur-3xl rounded-2xl p-1.5 sm:p-2 mx-auto max-w-3xl border border-white/10 focus-within:border-indigo-500/40 transition-all duration-200 shadow-2xl">
+            <form onSubmit={handleSend} style={{ position: "sticky", bottom: 0, zIndex: 30, flexShrink: 0 }} className="relative shrink-0 flex flex-col bg-[#0c0d14]/95 backdrop-blur-3xl rounded-2xl p-1.5 sm:p-2 mx-auto max-w-3xl border border-white/10 focus-within:border-indigo-500/40 transition-all duration-200 shadow-2xl">
               
               {showAttachmentMenu && (
                 <div className="absolute bottom-[48px] left-2 bg-[#0a0b10]/95 border border-indigo-500/20 rounded-xl shadow-2xl flex flex-col p-1.5 space-y-0.5 w-52 z-50 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
