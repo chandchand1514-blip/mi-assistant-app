@@ -4968,13 +4968,13 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
       while (attempts < maxAttempts) {
         attempts++;
         try {
-          const hydrogenAccessToken = effectiveModel === 'gemini-4-hydrogen'
-            ? await auth.currentUser?.getIdToken()
+          const codingEngineAccessToken = (effectiveModel === 'gemini-4-hydrogen' || effectiveModel === 'groq-gpt-oss-120b')
+            ? (await supabase.auth.getSession()).data.session?.access_token || null
             : null;
-          if (effectiveModel === 'gemini-4-hydrogen' && !hydrogenAccessToken) {
+          if ((effectiveModel === 'gemini-4-hydrogen' || effectiveModel === 'groq-gpt-oss-120b') && !codingEngineAccessToken) {
             updateSessionMessages(activeSessionId, [
               ...newMessages,
-              { id: Date.now().toString(), role: 'ai', content: 'Hydrogen Coding ke liye pehle verified Supabase account mein sign in karein.' }
+              { id: Date.now().toString(), role: 'ai', content: 'Hydrogen/Groq use karne ke liye pehle verified Supabase account mein sign in karein.' }
             ]);
             setIsLoading(false);
             return;
@@ -4983,7 +4983,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              ...(hydrogenAccessToken ? { 'Authorization': 'Bearer ' + hydrogenAccessToken } : {})
+              ...(codingEngineAccessToken ? { 'Authorization': 'Bearer ' + codingEngineAccessToken } : {})
             },
             signal: abortControllerRef.current.signal,
             body: JSON.stringify({ 
@@ -5066,7 +5066,60 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
             throw new Error(errData.message || errData.text || errData.error || 'API Request Failed');
           }
 
-          responseText = await response.text();
+          if (effectiveModel === 'groq-gpt-oss-120b' && response.headers.get('content-type')?.includes('text/event-stream') && response.body) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let streamBuffer = '';
+            let streamedGroqText = '';
+            const streamingMessageId = 'groq-stream-' + Date.now().toString();
+            const publishGroqText = () => {
+              if (!streamedGroqText) return;
+              updateSessionMessages(activeSessionId, [
+                ...newMessages,
+                { id: streamingMessageId, role: 'ai', content: streamedGroqText }
+              ]);
+              setLiveTextResponse(streamedGroqText);
+            };
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                streamBuffer += decoder.decode(value, { stream: true });
+                const events = streamBuffer.split(/\\r?\\n/);
+                streamBuffer = events.pop() || '';
+                for (const line of events) {
+                  if (!line.startsWith('data:')) continue;
+                  const payload = line.slice(5).trim();
+                  if (!payload || payload === '[DONE]') continue;
+                  try {
+                    const eventData = JSON.parse(payload);
+                    const delta = eventData?.choices?.[0]?.delta?.content;
+                    if (typeof delta === 'string' && delta) {
+                      streamedGroqText += delta;
+                      publishGroqText();
+                    }
+                  } catch {}
+                }
+              }
+              streamBuffer += decoder.decode();
+              for (const line of streamBuffer.split(/\\r?\\n/)) {
+                if (!line.startsWith('data:')) continue;
+                const payload = line.slice(5).trim();
+                if (!payload || payload === '[DONE]') continue;
+                try {
+                  const eventData = JSON.parse(payload);
+                  const delta = eventData?.choices?.[0]?.delta?.content;
+                  if (typeof delta === 'string' && delta) streamedGroqText += delta;
+                } catch {}
+              }
+            } finally {
+              reader.releaseLock();
+            }
+            if (!streamedGroqText.trim()) throw new Error('Groq se khaali response mila. Vercel logs mein provider error check karein.');
+            responseText = JSON.stringify({ text: streamedGroqText, activeModel: 'groq-gpt-oss-120b' });
+          } else {
+            responseText = await response.text();
+          }
           if (responseText.trim().startsWith('<')) {
             // Server was restarting/warming up
             if (attempts < maxAttempts) {
