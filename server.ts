@@ -830,10 +830,109 @@ Rules for Prompt Engineering:
     }
   });
 
+  // Route only explicitly selected Groq requests to Groq. Verify the same Supabase session
+  // used by MI Assistant; never silently route Groq requests to a Gemini model.
+  const groqAuthGate = (req: any, res: any, next: any) => {
+    if (req.body?.model === 'groq-gpt-oss-120b') return requireAuth(req as AuthRequest, res, next);
+    return next();
+  };
+
   // API Route to handle Chat requests
-  app.post('/api/chat', async (req, res) => {
+  app.post('/api/chat', groqAuthGate, async (req: AuthRequest, res) => {
     try {
       const { message, history = [] } = req.body;
+
+      if (req.body?.model === 'groq-gpt-oss-120b') {
+        if (!req.user?.uid) {
+          return res.status(401).json({ error: 'SUPABASE_LOGIN_REQUIRED', text: 'Groq use karne ke liye sign in karein.' });
+        }
+        const groqKey = process.env.GROQ_API_KEY;
+        if (!groqKey) {
+          console.error('[Groq direct] GROQ_API_KEY is not configured on the Render backend.');
+          return res.status(503).json({
+            error: 'GROQ_API_KEY_MISSING',
+            text: 'Groq API key Render backend par set nahi hai. Render Environment mein GROQ_API_KEY add karein.'
+          });
+        }
+
+        const language = ['Hindi', 'Hinglish', 'English'].includes(req.body.language) ? req.body.language : 'Hindi';
+        const languageRule = language === 'Hindi'
+          ? 'Reply in fluent natural Hindi written in Devanagari.'
+          : language === 'Hinglish'
+            ? 'Reply in natural conversational Hinglish written in Roman script.'
+            : 'Reply in clear natural English.';
+        const suppliedInstruction = typeof req.body.systemInstruction === 'string' ? req.body.systemInstruction : '';
+        const groqMessages: Array<{ role: string; content: string }> = [
+          { role: 'system', content: languageRule + ' Do not claim to be another AI model. If asked which model is answering, identify yourself as Groq GPT-OSS 120B only when this request is actually being served by this model. ' + suppliedInstruction },
+          ...((Array.isArray(history) ? history : []).slice(-16).map((msg: any) => ({
+            role: msg.role === 'ai' ? 'assistant' : 'user',
+            content: String(msg.content || '').slice(0, 12000)
+          }))),
+          { role: 'user', content: String(message || '').slice(0, 24000) }
+        ];
+
+        try {
+          const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + groqKey },
+            body: JSON.stringify({
+              model: 'openai/gpt-oss-120b',
+              messages: groqMessages,
+              temperature: 0.6,
+              max_completion_tokens: 4096,
+              reasoning_effort: 'medium',
+              include_reasoning: false,
+              stream: true
+            }),
+            signal: AbortSignal.timeout(90000)
+          });
+
+          if (!groqResponse.ok) {
+            const providerData: any = await groqResponse.json().catch(() => ({}));
+            const providerMessage = String(providerData?.error?.message || 'Groq provider request failed.').slice(0, 350);
+            console.error('[Groq direct] Provider error:', groqResponse.status, providerMessage);
+            return res.status(groqResponse.status).json({
+              error: 'GROQ_PROVIDER_ERROR',
+              text: 'Groq error (' + groqResponse.status + '): ' + providerMessage
+            });
+          }
+          if (!groqResponse.body) {
+            return res.status(502).json({ error: 'GROQ_EMPTY_STREAM', text: 'Groq ne empty stream bheji. Dobara try karein.' });
+          }
+
+          res.status(200);
+          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-transform');
+          res.setHeader('Connection', 'keep-alive');
+          res.setHeader('X-Accel-Buffering', 'no');
+          const reader = groqResponse.body.getReader();
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (res.destroyed) {
+                await reader.cancel();
+                break;
+              }
+              res.write(Buffer.from(value));
+            }
+          } finally {
+            reader.releaseLock();
+            if (!res.writableEnded) res.end();
+          }
+          return;
+        } catch (groqError: any) {
+          console.error('[Groq direct] Connection failed:', groqError?.message || groqError);
+          if (!res.headersSent) {
+            return res.status(502).json({
+              error: 'GROQ_CONNECTION_ERROR',
+              text: 'Groq connection failed: ' + String(groqError?.message || 'network or timeout error').slice(0, 250)
+            });
+          }
+          if (!res.writableEnded) res.end();
+          return;
+        }
+      }
       
       const apiKey = (req.headers['x-custom-api-key'] as string) || process.env.GEMINI_API_KEY;
       if (!apiKey) {
