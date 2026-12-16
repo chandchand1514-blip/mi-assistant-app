@@ -188,12 +188,15 @@ const compressImage = (file: File, maxWidth = 800, maxHeight = 800, quality = 0.
 };
 
 export default function App() {
+  const [isAndroidKeyboardOpen, setIsAndroidKeyboardOpen] = useState(false);
   // Track Android's visual viewport so the chat fits the actually visible area when the keyboard opens.
   useEffect(() => {
     const visualViewport = window.visualViewport;
     const updateVisibleViewport = () => {
       const visibleHeight = visualViewport?.height || window.innerHeight;
       const visibleTop = visualViewport?.offsetTop || 0;
+      const keyboardOpen = Boolean(visualViewport && window.innerHeight - visibleHeight > 120);
+      setIsAndroidKeyboardOpen(keyboardOpen);
       document.documentElement.style.setProperty('--mi-visible-height', visibleHeight + 'px');
       document.documentElement.style.setProperty('--mi-visible-top', visibleTop + 'px');
     };
@@ -6714,7 +6717,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         </AnimatePresence>
 
         {/* Action input box */}
-        <div className={`w-full shrink-0 ${editingMessageId ? 'hidden' : 'p-1.5 pb-2 sm:p-2'} bg-transparent border-none relative z-30 transition-all`}>
+        <div style={isAndroidKeyboardOpen ? { position: 'fixed', left: 0, right: 0, bottom: 0, paddingBottom: 0, background: 'transparent' } : undefined} className={`w-full shrink-0 ${editingMessageId ? 'hidden' : 'p-1.5 pb-2 sm:p-2'} bg-transparent border-none relative z-30 transition-all`}>
           <AnimatePresence>
             {chatToast && (
               <motion.div 
