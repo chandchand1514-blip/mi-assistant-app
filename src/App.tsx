@@ -4969,7 +4969,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
         attempts++;
         try {
           const codingEngineAccessToken = (effectiveModel === 'gemini-4-hydrogen' || effectiveModel === 'groq-gpt-oss-120b')
-            ? (await supabase.auth.getSession()).data.session?.access_token || null
+            ? await auth.currentUser?.getIdToken() || null
             : null;
           if ((effectiveModel === 'gemini-4-hydrogen' || effectiveModel === 'groq-gpt-oss-120b') && !codingEngineAccessToken) {
             updateSessionMessages(activeSessionId, [
