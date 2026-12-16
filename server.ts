@@ -898,8 +898,57 @@ Rules for Prompt Engineering:
         ].join('\n\n');
 
         const fallbackToExistingGemini = async (reason: string) => {
+          // Groq and Gemini fallback models do not run the Hydrogen Google Search tool.
+          // Never silently claim live web search when Hydrogen is unavailable.
+          if (req.body.requireGoogleSearch === true) {
+            return res.status(503).json({
+              error: 'GOOGLE_SEARCH_FALLBACK_UNAVAILABLE',
+              text: 'Hydrogen abhi available nahi hai. Groq/Gemini fallback live Google Search execute nahi karte, isliye current web-based jawab nahi diya gaya.'
+            });
+          }
+
+          const groqKey = process.env.GROQ_API_KEY;
+          if (groqKey) {
+            try {
+              const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: 'Bearer ' + groqKey
+                },
+                body: JSON.stringify({
+                  model: 'openai/gpt-oss-120b',
+                  messages: [
+                    { role: 'system', content: systemInstruction },
+                    { role: 'user', content: conversation }
+                  ],
+                  temperature: 0.6,
+                  max_completion_tokens: 4096
+                }),
+                signal: AbortSignal.timeout(90000)
+              });
+              const groqData: any = await groqResponse.json().catch(() => ({}));
+              const groqText = String(groqData?.choices?.[0]?.message?.content || '');
+              if (groqResponse.ok && groqText.trim()) {
+                console.info('[AI fallback] Groq GPT-OSS 120B served the request:', reason);
+                return res.json({
+                  text: groqText,
+                  activeModel: 'openai/gpt-oss-120b',
+                  fallbackProvider: 'Groq',
+                  fallbackOccurred: true,
+                  fallbackReason: reason
+                });
+              }
+              console.warn('[AI fallback] Groq request failed:', groqResponse.status, String(groqData?.error?.message || '').slice(0, 300));
+            } catch (groqError: any) {
+              console.warn('[AI fallback] Groq connection failed:', groqError?.message || groqError);
+            }
+          } else {
+            console.warn('[AI fallback] GROQ_API_KEY is not configured.');
+          }
+
           if (!apiKey) {
-            return res.status(503).json({ error: 'HYDROGEN_FALLBACK_UNAVAILABLE', text: 'Hydrogen ka free quota khatm hai aur fallback Gemini key configure nahi hai.' });
+            return res.status(503).json({ error: 'HYDROGEN_FALLBACK_UNAVAILABLE', text: 'Hydrogen aur Groq dono available nahi hain; Gemini fallback key bhi configure nahi hai.' });
           }
           try {
             const fallbackAI = new GoogleGenAI({ apiKey });
@@ -908,15 +957,17 @@ Rules for Prompt Engineering:
               contents: [{ role: 'user', parts: [{ text: conversation }] }],
               config: { systemInstruction }
             });
+            if (!fallback.text?.trim()) throw new Error('Gemini fallback returned an empty response.');
             return res.json({
-              text: fallback.text || 'Fallback model se response nahi mila. Dobara try karein.',
+              text: fallback.text,
               activeModel: 'gemini-3.8-flash',
+              fallbackProvider: 'Google Gemini',
               fallbackOccurred: true,
               fallbackReason: reason
             });
           } catch (fallbackError: any) {
-            console.error('[Hydrogen fallback] Gemini 3.8 Flash also failed:', fallbackError?.message || fallbackError);
-            return res.status(503).json({ error: 'AI_FALLBACK_UNAVAILABLE', text: 'Hydrogen quota khatm hai aur fallback model abhi available nahi hai.' });
+            console.error('[AI fallback] Gemini 3.8 Flash also failed:', fallbackError?.message || fallbackError);
+            return res.status(503).json({ error: 'AI_FALLBACK_UNAVAILABLE', text: 'Hydrogen, Groq aur Gemini fallback abhi available nahi hain. Thodi der baad try karein.' });
           }
         };
 
@@ -950,11 +1001,8 @@ Rules for Prompt Engineering:
           return res.status(503).json({ error: 'HYDROGEN_QUOTA_SERVICE_ERROR', text: 'Hydrogen daily limit service abhi unavailable hai.' });
         }
         if (!hydrogenUsage?.allowed) {
-          return res.status(429).json({
-            error: 'HYDROGEN_ACCOUNT_DAILY_LIMIT',
-            text: 'Is Supabase account ki aaj ki 20 Hydrogen requests poori ho gayi hain. India time ke raat 12 baje limit reset hogi.',
-            hydrogenUsage
-          });
+          console.info('[Hydrogen] Per-account daily limit reached; switching to Groq, then Gemini.');
+          return fallbackToExistingGemini('This account has used its 20 daily Hydrogen requests');
         }
 
         try {
@@ -979,7 +1027,7 @@ Rules for Prompt Engineering:
             const quotaError = hydrogenResponse.status === 429 ||
               /quota|resource_exhausted|too_many_requests|rate.?limit|daily.?limit|requests per day/i.test(providerError);
             if (quotaError) {
-              console.warn('[Hydrogen] Free quota exhausted; switching to Gemini 3.8 Flash.');
+              console.warn('[Hydrogen] Free quota exhausted; switching to Groq, then Gemini.');
               return await fallbackToExistingGemini(providerError || 'Hydrogen free quota exhausted');
             }
             console.error('[Hydrogen] API request failed:', hydrogenResponse.status, providerError);
@@ -1034,8 +1082,8 @@ Rules for Prompt Engineering:
             sources: Array.from(sourceMap.entries()).map(([url, title]) => ({ title, url }))
           });
         } catch (hydrogenError: any) {
-          console.error('[Hydrogen] Request failed:', hydrogenError?.message || hydrogenError);
-          return res.status(502).json({ error: 'HYDROGEN_CONNECTION_ERROR', text: 'Gemini 4 Hydrogen se connection nahi ho saka. Dobara try karein.' });
+          console.error('[Hydrogen] Request failed; trying configured fallback providers:', hydrogenError?.message || hydrogenError);
+          return fallbackToExistingGemini('Hydrogen connection failed');
         }
       }
       
