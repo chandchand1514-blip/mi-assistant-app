@@ -174,24 +174,6 @@ const compressImage = (file: File, maxWidth = 800, maxHeight = 800, quality = 0.
 };
 
 export default function App() {
-  // Track the actual visible viewport so the composer stays against Gboard on Android.
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const updateVisibleViewportHeight = () => {
-      document.documentElement.style.setProperty('--mi-visible-viewport-height', `${Math.round(viewport.height)}px`);
-    };
-    updateVisibleViewportHeight();
-    viewport.addEventListener('resize', updateVisibleViewportHeight);
-    viewport.addEventListener('scroll', updateVisibleViewportHeight);
-    window.addEventListener('resize', updateVisibleViewportHeight);
-    return () => {
-      viewport.removeEventListener('resize', updateVisibleViewportHeight);
-      viewport.removeEventListener('scroll', updateVisibleViewportHeight);
-      window.removeEventListener('resize', updateVisibleViewportHeight);
-      document.documentElement.style.removeProperty('--mi-visible-viewport-height');
-    };
-  }, []);
   const UNAUTHENTICATED_SESSION: ChatSession = useMemo(() => ({
     id: 'unauthenticated-session',
     title: 'Login to Start Chatting',
