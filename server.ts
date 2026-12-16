@@ -875,7 +875,7 @@ Rules for Prompt Engineering:
     try {
       const { message, history = [] } = req.body;
       const incomingModel = typeof req.body.model === 'string' ? req.body.model : '';
-      const isHydrogenCoding = incomingModel === 'gemini-4-hydrogen';
+      const isHydrogenCoding = incomingModel === 'gemini-4-hydrogen' || incomingModel === 'groq-gpt-oss-120b';
       const apiKey = (req.headers['x-custom-api-key'] as string) || process.env.GEMINI_API_KEY;
 
       // Hydrogen uses its own authorization key and Interactions API.
