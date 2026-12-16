@@ -6855,7 +6855,6 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
                       handleSend(e);
                     }
                   }}
-                  onBlur={handleInputBlur}
                   onFocus={() => {
                     const root = document.getElementById('root');
                     const viewport = window.visualViewport;
