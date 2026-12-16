@@ -127,8 +127,15 @@ const AVAILABLE_MODELS = [
     id: 'gemini-4-hydrogen',
     name: 'Hydrogen Coding',
     tag: 'FREE TIER · LIMITED',
-    description: 'Free access with provider-controlled usage limits. The available quota may vary; automatically falls back to M.i 3.8 Flash when Hydrogen is unavailable or its quota is exhausted.',
+    description: 'Hydrogen coding and Google Search. Automatically falls back to Groq, then Gemini when available.',
     badgeColor: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+  },
+  {
+    id: 'groq-gpt-oss-120b',
+    name: 'Groq GPT-OSS 120B',
+    tag: 'GROQ · CODING',
+    description: 'Direct Groq coding model. Uses the server-side Groq API key; provider limits may apply.',
+    badgeColor: 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
   }
 ];
 
@@ -5056,7 +5063,7 @@ CRITICAL GOOGLE AI STUDIO CODE GENERATION & FEATURE PRESERVATION RULES:
               setIsLoading(false);
               return;
             }
-            throw new Error(errData.message || errData.error || 'API Request Failed');
+            throw new Error(errData.message || errData.text || errData.error || 'API Request Failed');
           }
 
           responseText = await response.text();
