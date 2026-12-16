@@ -912,27 +912,46 @@ Rules for Prompt Engineering:
                   { role: 'system', content: systemInstruction },
                   { role: 'user', content: conversation }
                 ],
-                temperature: 0.6,
-                max_completion_tokens: 4096
+                temperature: 1,
+                max_completion_tokens: 2048,
+                reasoning_effort: 'medium',
+                stream: true
               }),
               signal: AbortSignal.timeout(90000)
             });
-            const groqData: any = await groqResponse.json().catch(() => ({}));
-            const groqText = String(groqData?.choices?.[0]?.message?.content || '');
-            if (!groqResponse.ok || !groqText.trim()) {
-              const providerMessage = String(groqData?.error?.message || 'Groq returned an empty response.').slice(0, 400);
+            if (!groqResponse.ok) {
+              const groqData: any = await groqResponse.json().catch(() => ({}));
+              const providerMessage = String(groqData?.error?.message || 'Groq provider request failed.').slice(0, 400);
               console.error('[Groq direct] Provider request failed:', groqResponse.status, providerMessage);
-              return res.status(groqResponse.status >= 400 && groqResponse.status < 600 ? groqResponse.status : 502).json({
+              return res.status(groqResponse.status).json({
                 error: 'GROQ_PROVIDER_ERROR',
                 text: 'Groq error (' + groqResponse.status + '): ' + providerMessage
               });
             }
-            return res.json({
-              text: groqText,
-              activeModel: 'groq-gpt-oss-120b',
-              providerModel: 'openai/gpt-oss-120b',
-              fallbackOccurred: false
-            });
+            if (!groqResponse.body) {
+              return res.status(502).json({ error: 'GROQ_EMPTY_STREAM', text: 'Groq ne streaming response nahi bheja. Dobara try karein.' });
+            }
+            res.status(200);
+            res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache, no-transform');
+            res.setHeader('Connection', 'keep-alive');
+            res.setHeader('X-Accel-Buffering', 'no');
+            const reader = groqResponse.body.getReader();
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (res.destroyed) {
+                  await reader.cancel();
+                  break;
+                }
+                res.write(Buffer.from(value));
+              }
+            } finally {
+              reader.releaseLock();
+              if (!res.writableEnded) res.end();
+            }
+            return;
           } catch (groqError: any) {
             console.error('[Groq direct] Connection failed:', groqError?.message || groqError);
             return res.status(502).json({ error: 'GROQ_CONNECTION_ERROR', text: 'Groq connection failed: ' + String(groqError?.message || 'network or timeout error').slice(0, 250) });
