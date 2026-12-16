@@ -174,6 +174,21 @@ const compressImage = (file: File, maxWidth = 800, maxHeight = 800, quality = 0.
 };
 
 export default function App() {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const syncChatViewport = () => {
+      if (document.getElementById('root')?.classList.contains('mi-chat-keyboard-open')) {
+        document.documentElement.style.setProperty('--mi-chat-visible-height', `${Math.round(viewport.height)}px`);
+      }
+    };
+    viewport.addEventListener('resize', syncChatViewport);
+    viewport.addEventListener('scroll', syncChatViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncChatViewport);
+      viewport.removeEventListener('scroll', syncChatViewport);
+    };
+  }, []);
   const UNAUTHENTICATED_SESSION: ChatSession = useMemo(() => ({
     id: 'unauthenticated-session',
     title: 'Login to Start Chatting',
